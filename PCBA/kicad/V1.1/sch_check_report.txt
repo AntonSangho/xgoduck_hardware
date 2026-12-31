@@ -1,0 +1,355 @@
+확장보드 V1.1 KiCad 회로도 ↔ Altium 회로도 대조 보고서 (이슈 #27)
+만든 것: PCBA/kicad/V1.1/check_sch_v1_1.py (같은 입력이면 같은 출력)
+
+입력 파일 SHA-256
+  2ae5ed351e222b169e6a0c85a4ad8eb01e0f193f57c1d511ea2ccacce3dcee20  PCBA/kicad/V1.1/ArduinoUnoQV1.1.kicad_sch
+  09d666e0adc354c43fd042eed6cdac2663bc9246fc3eb28a1b6f3151609f1347  PCBA/ArduinoUnoQV1.1.SchDoc
+  6a4c8b2f9c36dcaa34031091e2c505af20235e1d0eada4349af00d5fef46766a  PCBA/CoordinatePoint/Pick Place for ArduinoUnoQV1.1.csv
+
+판정 규칙
+  부품  일치: 부품 번호가 양쪽에 있고, 값(Altium Comment를 해석한 값)이 같고,
+        핀 번호 집합이 같고, KiCad Footprint 이름(':' 앞 라이브러리 이름 제외)이
+        원본 CPL의 Footprint와 같음. 하나라도 다르면 불일치.
+  핀    일치: 양쪽에 있고, 같은 네트에 묶인 핀 집합이 같고, 네트 이름이 같음
+        (이름이 양쪽 다 없으면 같다고 봄). 하나라도 다르면 불일치.
+  확인 필요: 위 조건은 만족하지만 이 스크립트의 KiCad 연결 해석이 실제 KiCad와
+        같은지 스크립트만으로는 확신할 수 없는 네트에 있는 핀. 해당 경우:
+        (가) 핀·배선 끝이 다른 배선의 중간에 접점 없이 닿아 연결됨
+        (나) 한 네트에 이름이 둘 이상
+        (다) 숨은 전원 핀(power_in/power_out)이 네트에 있음
+        kicad-cli로 교차 확인하는 방법은 docs/KICAD_SCH_V1.1.md 참고.
+  연결 해석: 핀 끝이 배선 위에 있으면 연결, 배선끼리는 접점이나 배선 끝에서만 연결,
+        같은 이름(전원 기호의 Value, 로컬 라벨)은 한 네트. 핀 끝 = 라이브러리 핀의
+        (at) 좌표를 Y 반전·거울·회전해 기호 위치에 더한 값.
+  Altium에만 없는 KiCad 부품·핀은 위 부품·핀 개수에 넣지 않고 따로 적음.
+
+1. 요약
+  Altium 부품 78개: 일치 78, 불일치 0, 확인 필요 0 (합 78)
+  Altium 핀 218개: 일치 199, 불일치 0, 확인 필요 19 (합 218)
+  KiCad 부품 78개, 핀 218개, 전원 기호 핀 61개, 로컬 라벨 19개, 배선 261개, 접점 68개, 미연결 표시 4개
+  KiCad에만 있는 부품 0개: 없음
+  KiCad에만 있는 핀 0개: 없음
+  Altium 네트 63개, KiCad 네트 63개
+
+2. 부품 판정
+  C1     일치  값=1uf/25V  CPL 풋프린트=C0603  KiCad Footprint=ArduinoUnoQV1.1-import-fps:C0603
+  C2     일치  값=100nf/25V  CPL 풋프린트=C0603  KiCad Footprint=ArduinoUnoQV1.1-import-fps:C0603
+  C3     일치  값=220nf/25V  CPL 풋프린트=C0603  KiCad Footprint=ArduinoUnoQV1.1-import-fps:C0603
+  C4     일치  값=10uf/25V  CPL 풋프린트=C0603  KiCad Footprint=ArduinoUnoQV1.1-import-fps:C0603
+  C5     일치  값=100nf/25V  CPL 풋프린트=C0603  KiCad Footprint=ArduinoUnoQV1.1-import-fps:C0603
+  C6     일치  값=100nf/25V  CPL 풋프린트=C0603  KiCad Footprint=ArduinoUnoQV1.1-import-fps:C0603
+  C7     일치  값=10uf/25V  CPL 풋프린트=C0603  KiCad Footprint=ArduinoUnoQV1.1-import-fps:C0603
+  C8     일치  값=100nf/25V  CPL 풋프린트=C0603  KiCad Footprint=ArduinoUnoQV1.1-import-fps:C0603
+  C9     일치  값=100nF/25V  CPL 풋프린트=C0603  KiCad Footprint=ArduinoUnoQV1.1-import-fps:C0603
+  C10    일치  값=33pf/25V  CPL 풋프린트=C0603  KiCad Footprint=ArduinoUnoQV1.1-import-fps:C0603
+  C11    일치  값=100nF/25V  CPL 풋프린트=C0603  KiCad Footprint=ArduinoUnoQV1.1-import-fps:C0603
+  C12    일치  값=15uF/16V  CPL 풋프린트=C0805  KiCad Footprint=ArduinoUnoQV1.1-import-fps:C0805
+  C13    일치  값=100nf/25V  CPL 풋프린트=C0603  KiCad Footprint=ArduinoUnoQV1.1-import-fps:C0603
+  C14    일치  값=1uF/25V  CPL 풋프린트=C0603  KiCad Footprint=ArduinoUnoQV1.1-import-fps:C0603
+  C15    일치  값=10nf/25V  CPL 풋프린트=C0603  KiCad Footprint=ArduinoUnoQV1.1-import-fps:C0603
+  C16    일치  값=100nf/25V  CPL 풋프린트=C0603  KiCad Footprint=ArduinoUnoQV1.1-import-fps:C0603
+  C17    일치  값=22uF  CPL 풋프린트=C0805  KiCad Footprint=ArduinoUnoQV1.1-import-fps:C0805
+  C18    일치  값=10uf/25V  CPL 풋프린트=C0603  KiCad Footprint=ArduinoUnoQV1.1-import-fps:C0603
+  C19    일치  값=100nf/25V  CPL 풋프린트=C0603  KiCad Footprint=ArduinoUnoQV1.1-import-fps:C0603
+  C20    일치  값=100nF  CPL 풋프린트=C0805  KiCad Footprint=ArduinoUnoQV1.1-import-fps:C0805
+  C21    일치  값=rvt1e221m0607  CPL 풋프린트=CAP-SMD_BD6.3-L6.6-W6.6-LS7.4-FD  KiCad Footprint=ArduinoUnoQV1.1-import-fps:CAP-SMD_BD6.3-L6.6-W6.6-LS7.4-FD
+  C22    일치  값=100nF  CPL 풋프린트=C0805  KiCad Footprint=ArduinoUnoQV1.1-import-fps:C0805
+  C23    일치  값=rvt1e221m0607  CPL 풋프린트=CAP-SMD_BD6.3-L6.6-W6.6-LS7.4-FD  KiCad Footprint=ArduinoUnoQV1.1-import-fps:CAP-SMD_BD6.3-L6.6-W6.6-LS7.4-FD
+  C24    일치  값=100nF  CPL 풋프린트=C0805  KiCad Footprint=ArduinoUnoQV1.1-import-fps:C0805
+  C25    일치  값=rvt1e221m0607  CPL 풋프린트=CAP-SMD_BD6.3-L6.6-W6.6-LS7.4-FD  KiCad Footprint=ArduinoUnoQV1.1-import-fps:CAP-SMD_BD6.3-L6.6-W6.6-LS7.4-FD
+  CN1    일치  값=ZX-XH2.54-2PWZ  CPL 풋프린트=CONN-TH_2P-P2.50_ZX-XH2.54-2PWZ  KiCad Footprint=ArduinoUnoQV1.1-import-fps:CONN-TH_2P-P2.50_ZX-XH2.54-2PWZ
+  CN2    일치  값=b2b-ph-sm4-tb(lf)(sn)  CPL 풋프린트=CONN-SMD_B2B-PH-SM4-TB-LF-SN  KiCad Footprint=ArduinoUnoQV1.1-import-fps:CONN-SMD_B2B-PH-SM4-TB-LF-SN
+  D1     일치  값=smbj9.0a-e3/5b  CPL 풋프린트=SMB_L4.3-W3.6-LS5.4-R-RD  KiCad Footprint=ArduinoUnoQV1.1-import-fps:SMB_L4.3-W3.6-LS5.4-R-RD
+  D2     일치  값=smbj9.0a-e3/5b  CPL 풋프린트=SMB_L4.3-W3.6-LS5.4-R-RD  KiCad Footprint=ArduinoUnoQV1.1-import-fps:SMB_L4.3-W3.6-LS5.4-R-RD
+  D3     일치  값=LED/R  CPL 풋프린트=D_SOD_523  KiCad Footprint=ArduinoUnoQV1.1-import-fps:D_SOD_523
+  D4     일치  값=LED/R  CPL 풋프린트=D_SOD_523  KiCad Footprint=ArduinoUnoQV1.1-import-fps:D_SOD_523
+  D5     일치  값=smbj9.0a-e3/5b  CPL 풋프린트=SMB_L4.3-W3.6-LS5.4-R-RD  KiCad Footprint=ArduinoUnoQV1.1-import-fps:SMB_L4.3-W3.6-LS5.4-R-RD
+  DC1    일치  값=kh-dc-007b-2.1g  CPL 풋프린트=DC-IN-TH_KH-DC-007B-2.1G  KiCad Footprint=ArduinoUnoQV1.1-import-fps:DC-IN-TH_KH-DC-007B-2.1G
+  F1     일치  값=smd2920p300tf/15  CPL 풋프린트=F2920  KiCad Footprint=ArduinoUnoQV1.1-import-fps:F2920
+  F2     일치  값=smd2920p300tf/15  CPL 풋프린트=F2920  KiCad Footprint=ArduinoUnoQV1.1-import-fps:F2920
+  F3     일치  값=smd2920p300tf/15  CPL 풋프린트=F2920  KiCad Footprint=ArduinoUnoQV1.1-import-fps:F2920
+  H1     일치  값=pz254v-11-06p  CPL 풋프린트=HDR-TH_6P-P2.54-V-M  KiCad Footprint=ArduinoUnoQV1.1-import-fps:HDR-TH_6P-P2.54-V-M
+  H2     일치  값=pz254v-11-10p  CPL 풋프린트=HDR-TH_10P-P2.54-V-M  KiCad Footprint=ArduinoUnoQV1.1-import-fps:HDR-TH_10P-P2.54-V-M
+  H3     일치  값=pz254v-11-08p  CPL 풋프린트=HDR-TH_8P-P2.54-V-M  KiCad Footprint=ArduinoUnoQV1.1-import-fps:HDR-TH_8P-P2.54-V-M
+  H4     일치  값=pz254v-11-08p  CPL 풋프린트=HDR-TH_8P-P2.54-V-M  KiCad Footprint=ArduinoUnoQV1.1-import-fps:HDR-TH_8P-P2.54-V-M
+  L1     일치  값=pio75-2r7mt  CPL 풋프린트=IND-SMD_L7.8-W7.0-A  KiCad Footprint=ArduinoUnoQV1.1-import-fps:IND-SMD_L7.8-W7.0-A
+  P1     일치  값=292253-3  CPL 풋프린트=CONN-TH_3P-P2.00_TE_292253-3  KiCad Footprint=ArduinoUnoQV1.1-import-fps:CONN-TH_3P-P2.00_TE_292253-3
+  P2     일치  값=292253-3  CPL 풋프린트=CONN-TH_3P-P2.00_TE_292253-3  KiCad Footprint=ArduinoUnoQV1.1-import-fps:CONN-TH_3P-P2.00_TE_292253-3
+  P3     일치  값=292253-3  CPL 풋프린트=CONN-TH_3P-P2.00_TE_292253-3  KiCad Footprint=ArduinoUnoQV1.1-import-fps:CONN-TH_3P-P2.00_TE_292253-3
+  Q1     일치  값=aosp36326c  CPL 풋프린트=SOIC-8_L4.9-W3.9-P1.27-LS6.0-BL  KiCad Footprint=ArduinoUnoQV1.1-import-fps:SOIC-8_L4.9-W3.9-P1.27-LS6.0-BL
+  Q2     일치  값=BC807  CPL 풋프린트=SOT-23-3  KiCad Footprint=ArduinoUnoQV1.1-import-fps:SOT-23-3
+  Q3     일치  값=AMS1117-3.3V  CPL 풋프린트=SOT-89-3_L4.5-W2.5-P1.50-LS4.2-BR  KiCad Footprint=ArduinoUnoQV1.1-import-fps:SOT-89-3_L4.5-W2.5-P1.50-LS4.2-BR
+  R1     일치  값=10K/±1%  CPL 풋프린트=R0603  KiCad Footprint=ArduinoUnoQV1.1-import-fps:R0603
+  R2     일치  값=4.7K/±1%  CPL 풋프린트=R0603  KiCad Footprint=ArduinoUnoQV1.1-import-fps:R0603
+  R3     일치  값=4.7K/±1%  CPL 풋프린트=R0603  KiCad Footprint=ArduinoUnoQV1.1-import-fps:R0603
+  R4     일치  값=4.7K/±1%  CPL 풋프린트=R0603  KiCad Footprint=ArduinoUnoQV1.1-import-fps:R0603
+  R5     일치  값=10Ω/±1%  CPL 풋프린트=R0603  KiCad Footprint=ArduinoUnoQV1.1-import-fps:R0603
+  R6     일치  값=10K/±1%  CPL 풋프린트=R0603  KiCad Footprint=ArduinoUnoQV1.1-import-fps:R0603
+  R7     일치  값=10K/±1%  CPL 풋프린트=R0603  KiCad Footprint=ArduinoUnoQV1.1-import-fps:R0603
+  R8     일치  값=220K/±1%  CPL 풋프린트=R0603  KiCad Footprint=ArduinoUnoQV1.1-import-fps:R0603
+  R9     일치  값=30K/±1%  CPL 풋프린트=R0603  KiCad Footprint=ArduinoUnoQV1.1-import-fps:R0603
+  R10    일치  값=20K/±1%  CPL 풋프린트=R0603  KiCad Footprint=ArduinoUnoQV1.1-import-fps:R0603
+  R11    일치  값=10K/±1%  CPL 풋프린트=R0603  KiCad Footprint=ArduinoUnoQV1.1-import-fps:R0603
+  R12    일치  값=10K/±1%  CPL 풋프린트=R0603  KiCad Footprint=ArduinoUnoQV1.1-import-fps:R0603
+  R13    일치  값=10K/±1%  CPL 풋프린트=R0603  KiCad Footprint=ArduinoUnoQV1.1-import-fps:R0603
+  R14    일치  값=20K/±1%  CPL 풋프린트=R0603  KiCad Footprint=ArduinoUnoQV1.1-import-fps:R0603
+  R15    일치  값=1K  CPL 풋프린트=R1206  KiCad Footprint=ArduinoUnoQV1.1-import-fps:R1206
+  R16    일치  값=100K/±1%  CPL 풋프린트=R0603  KiCad Footprint=ArduinoUnoQV1.1-import-fps:R0603
+  R17    일치  값=22K/±1%  CPL 풋프린트=R0603  KiCad Footprint=ArduinoUnoQV1.1-import-fps:R0603
+  SN1    일치  값=SN74LVC1G126  CPL 풋프린트=SOT_23_5  KiCad Footprint=ArduinoUnoQV1.1-import-fps:SOT_23_5
+  SN2    일치  값=SN74LVC1G125  CPL 풋프린트=SOT_23_5  KiCad Footprint=ArduinoUnoQV1.1-import-fps:SOT_23_5
+  SW1    일치  값=SS-12D06L5  CPL 풋프린트=SW-TH_3P-P4.70_L11.1-W12.7  KiCad Footprint=ArduinoUnoQV1.1-import-fps:SW-TH_3P-P4.70_L11.1-W12.7
+  T1     일치  값=TestPoint  CPL 풋프린트=TsetPoint  KiCad Footprint=ArduinoUnoQV1.1-import-fps:TsetPoint
+  T2     일치  값=TestPoint  CPL 풋프린트=TsetPoint  KiCad Footprint=ArduinoUnoQV1.1-import-fps:TsetPoint
+  T5     일치  값=TestPoint  CPL 풋프린트=TsetPoint  KiCad Footprint=ArduinoUnoQV1.1-import-fps:TsetPoint
+  T6     일치  값=TestPoint  CPL 풋프린트=TsetPoint  KiCad Footprint=ArduinoUnoQV1.1-import-fps:TsetPoint
+  T7     일치  값=TestPoint  CPL 풋프린트=TsetPoint  KiCad Footprint=ArduinoUnoQV1.1-import-fps:TsetPoint
+  T8     일치  값=TestPoint  CPL 풋프린트=TsetPoint  KiCad Footprint=ArduinoUnoQV1.1-import-fps:TsetPoint
+  T9     일치  값=TestPoint  CPL 풋프린트=TsetPoint  KiCad Footprint=ArduinoUnoQV1.1-import-fps:TsetPoint
+  T10    일치  값=TestPoint  CPL 풋프린트=TsetPoint  KiCad Footprint=ArduinoUnoQV1.1-import-fps:TsetPoint
+  U1     일치  값=QMI8658A  CPL 풋프린트=LGA-14_L3.0-W2.5-P0.50-TL  KiCad Footprint=ArduinoUnoQV1.1-import-fps:LGA-14_L3.0-W2.5-P0.50-TL
+  U2     일치  값=lm74502ddfr  CPL 풋프린트=SOT-23-8_L2.9-W1.6-P0.65-LS2.8-BL  KiCad Footprint=ArduinoUnoQV1.1-import-fps:SOT-23-8_L2.9-W1.6-P0.65-LS2.8-BL
+  U3     일치  값=TPS566238RQFR  CPL 풋프린트=QFN-9_L2.0-W1.5-P0.50-TL_TPS566238PRQFR  KiCad Footprint=ArduinoUnoQV1.1-import-fps:QFN-9_L2.0-W1.5-P0.50-TL_TPS566238PRQFR
+
+3. 핀 판정
+  C1.1    확인 필요  KiCad 네트=BAT_RAW+Power
+           - 한 네트에 이름이 둘 이상: BAT_RAW, Power
+  C1.2    일치  KiCad 네트=GND
+  C2.1    확인 필요  KiCad 네트=BAT_RAW+Power
+           - 한 네트에 이름이 둘 이상: BAT_RAW, Power
+  C2.2    일치  KiCad 네트=GND
+  C3.1    일치  KiCad 네트=(이름 없음)
+  C3.2    확인 필요  KiCad 네트=BAT_RAW+Power
+           - 한 네트에 이름이 둘 이상: BAT_RAW, Power
+  C4.1    일치  KiCad 네트=GND
+  C4.2    일치  KiCad 네트=VDD3V3
+  C5.1    일치  KiCad 네트=GND
+  C5.2    일치  KiCad 네트=VDD3V3
+  C6.1    일치  KiCad 네트=GND
+  C6.2    일치  KiCad 네트=VDD3V3
+  C7.1    일치  KiCad 네트=GND
+  C7.2    일치  KiCad 네트=VDD3V3
+  C8.1    일치  KiCad 네트=(이름 없음)
+  C8.2    일치  KiCad 네트=(이름 없음)
+  C9.1    일치  KiCad 네트=VDD3V3
+  C9.2    일치  KiCad 네트=GND
+  C10.1    일치  KiCad 네트=VCC5V
+  C10.2    일치  KiCad 네트=(이름 없음)
+  C11.1    일치  KiCad 네트=VDD3V3
+  C11.2    일치  KiCad 네트=GND
+  C12.1    일치  KiCad 네트=GND
+  C12.2    일치  KiCad 네트=BAT_IN
+  C13.1    일치  KiCad 네트=BAT_IN
+  C13.2    일치  KiCad 네트=GND
+  C14.1    일치  KiCad 네트=(이름 없음)
+  C14.2    일치  KiCad 네트=GND
+  C15.1    일치  KiCad 네트=(이름 없음)
+  C15.2    일치  KiCad 네트=GND
+  C16.1    일치  KiCad 네트=VCC5V
+  C16.2    일치  KiCad 네트=GND
+  C17.1    일치  KiCad 네트=GND
+  C17.2    일치  KiCad 네트=VCC5V
+  C18.1    일치  KiCad 네트=GND
+  C18.2    일치  KiCad 네트=VDD3V3
+  C19.1    일치  KiCad 네트=GND
+  C19.2    일치  KiCad 네트=VDD3V3
+  C20.1    일치  KiCad 네트=GND
+  C20.2    일치  KiCad 네트=(이름 없음)
+  C21.1    일치  KiCad 네트=(이름 없음)
+  C21.2    일치  KiCad 네트=GND
+  C22.1    일치  KiCad 네트=GND
+  C22.2    일치  KiCad 네트=(이름 없음)
+  C23.1    일치  KiCad 네트=(이름 없음)
+  C23.2    일치  KiCad 네트=GND
+  C24.1    일치  KiCad 네트=GND
+  C24.2    일치  KiCad 네트=(이름 없음)
+  C25.1    일치  KiCad 네트=(이름 없음)
+  C25.2    일치  KiCad 네트=GND
+  CN1.1    확인 필요  KiCad 네트=BAT_RAW+Power
+           - 한 네트에 이름이 둘 이상: BAT_RAW, Power
+  CN1.2    일치  KiCad 네트=GND
+  CN2.1    일치  KiCad 네트=VCC5V
+  CN2.2    일치  KiCad 네트=GND
+  CN2.3    일치  KiCad 네트=(이름 없음)
+  CN2.4    일치  KiCad 네트=(이름 없음)
+  D1.1    일치  KiCad 네트=GND
+  D1.2    일치  KiCad 네트=(이름 없음)
+  D2.1    일치  KiCad 네트=GND
+  D2.2    일치  KiCad 네트=(이름 없음)
+  D3.1    일치  KiCad 네트=(이름 없음)
+  D3.2    일치  KiCad 네트=GND
+  D4.1    일치  KiCad 네트=(이름 없음)
+  D4.2    일치  KiCad 네트=GND
+  D5.1    일치  KiCad 네트=GND
+  D5.2    일치  KiCad 네트=(이름 없음)
+  DC1.2    일치  KiCad 네트=GND
+  DC1.3    일치  KiCad 네트=GND
+  DC1.4    확인 필요  KiCad 네트=BAT_SAFE+Power_IN
+           - 한 네트에 이름이 둘 이상: BAT_SAFE, Power_IN
+  F1.1    일치  KiCad 네트=BAT_IN
+  F1.2    일치  KiCad 네트=(이름 없음)
+  F2.1    일치  KiCad 네트=BAT_IN
+  F2.2    일치  KiCad 네트=(이름 없음)
+  F3.1    일치  KiCad 네트=BAT_IN
+  F3.2    일치  KiCad 네트=(이름 없음)
+  H1.1    일치  KiCad 네트=(이름 없음)
+  H1.2    일치  KiCad 네트=(이름 없음)
+  H1.3    일치  KiCad 네트=(이름 없음)
+  H1.4    일치  KiCad 네트=(이름 없음)
+  H1.5    일치  KiCad 네트=(이름 없음)
+  H1.6    일치  KiCad 네트=(이름 없음)
+  H2.1    일치  KiCad 네트=(이름 없음)
+  H2.2    일치  KiCad 네트=(이름 없음)
+  H2.3    일치  KiCad 네트=(이름 없음)
+  H2.4    일치  KiCad 네트=(이름 없음)
+  H2.5    일치  KiCad 네트=(이름 없음)
+  H2.6    일치  KiCad 네트=(이름 없음)
+  H2.7    일치  KiCad 네트=GND
+  H2.8    일치  KiCad 네트=(이름 없음)
+  H2.9    일치  KiCad 네트=SDA
+  H2.10   일치  KiCad 네트=SCL
+  H3.1    일치  KiCad 네트=BAT_IN
+  H3.2    일치  KiCad 네트=GND
+  H3.3    일치  KiCad 네트=GND
+  H3.4    일치  KiCad 네트=(이름 없음)
+  H3.5    일치  KiCad 네트=(이름 없음)
+  H3.6    일치  KiCad 네트=(이름 없음)
+  H3.7    일치  KiCad 네트=(이름 없음)
+  H3.8    일치  KiCad 네트=(이름 없음)
+  H4.1    일치  KiCad 네트=RX0
+  H4.2    일치  KiCad 네트=TX0
+  H4.3    일치  KiCad 네트=(이름 없음)
+  H4.4    일치  KiCad 네트=(이름 없음)
+  H4.5    일치  KiCad 네트=(이름 없음)
+  H4.6    일치  KiCad 네트=(이름 없음)
+  H4.7    일치  KiCad 네트=(이름 없음)
+  H4.8    일치  KiCad 네트=(이름 없음)
+  L1.1    일치  KiCad 네트=(이름 없음)
+  L1.2    일치  KiCad 네트=VCC5V
+  P1.1    일치  KiCad 네트=SIGNAL
+  P1.2    일치  KiCad 네트=(이름 없음)
+  P1.3    일치  KiCad 네트=GND
+  P2.1    일치  KiCad 네트=SIGNAL
+  P2.2    일치  KiCad 네트=(이름 없음)
+  P2.3    일치  KiCad 네트=GND
+  P3.1    일치  KiCad 네트=SIGNAL
+  P3.2    일치  KiCad 네트=(이름 없음)
+  P3.3    일치  KiCad 네트=GND
+  Q1.1    확인 필요  KiCad 네트=BAT_RAW+Power
+           - 한 네트에 이름이 둘 이상: BAT_RAW, Power
+  Q1.2    확인 필요  KiCad 네트=BAT_RAW+Power
+           - 한 네트에 이름이 둘 이상: BAT_RAW, Power
+  Q1.3    확인 필요  KiCad 네트=BAT_RAW+Power
+           - 한 네트에 이름이 둘 이상: BAT_RAW, Power
+  Q1.4    일치  KiCad 네트=(이름 없음)
+  Q1.5    확인 필요  KiCad 네트=BAT_SAFE+Power_IN
+           - 한 네트에 이름이 둘 이상: BAT_SAFE, Power_IN
+  Q1.6    확인 필요  KiCad 네트=BAT_SAFE+Power_IN
+           - 한 네트에 이름이 둘 이상: BAT_SAFE, Power_IN
+  Q1.7    확인 필요  KiCad 네트=BAT_SAFE+Power_IN
+           - 한 네트에 이름이 둘 이상: BAT_SAFE, Power_IN
+  Q1.8    확인 필요  KiCad 네트=BAT_SAFE+Power_IN
+           - 한 네트에 이름이 둘 이상: BAT_SAFE, Power_IN
+  Q2.1    일치  KiCad 네트=(이름 없음)
+  Q2.2    일치  KiCad 네트=VDD3V3
+  Q2.3    일치  KiCad 네트=TXEN
+  Q3.1    일치  KiCad 네트=GND
+  Q3.2    일치  KiCad 네트=VDD3V3
+  Q3.3    일치  KiCad 네트=VCC5V
+  R1.1    일치  KiCad 네트=VDD3V3
+  R1.2    일치  KiCad 네트=(이름 없음)
+  R2.1    일치  KiCad 네트=SDA
+  R2.2    일치  KiCad 네트=VDD3V3
+  R3.1    일치  KiCad 네트=SCL
+  R3.2    일치  KiCad 네트=VDD3V3
+  R4.1    일치  KiCad 네트=(이름 없음)
+  R4.2    일치  KiCad 네트=VDD3V3
+  R5.1    일치  KiCad 네트=(이름 없음)
+  R5.2    일치  KiCad 네트=(이름 없음)
+  R6.1    일치  KiCad 네트=(이름 없음)
+  R6.2    일치  KiCad 네트=TX0
+  R7.1    일치  KiCad 네트=VDD3V3
+  R7.2    일치  KiCad 네트=SIGNAL
+  R8.1    일치  KiCad 네트=(이름 없음)
+  R8.2    일치  KiCad 네트=VCC5V
+  R9.1    일치  KiCad 네트=GND
+  R9.2    일치  KiCad 네트=(이름 없음)
+  R10.1    일치  KiCad 네트=TXEN
+  R10.2    일치  KiCad 네트=GND
+  R11.1    일치  KiCad 네트=TX0
+  R11.2    일치  KiCad 네트=VDD3V3
+  R12.1    일치  KiCad 네트=RX0
+  R12.2    일치  KiCad 네트=VDD3V3
+  R13.1    일치  KiCad 네트=VCC5V
+  R13.2    일치  KiCad 네트=(이름 없음)
+  R14.1    일치  KiCad 네트=BAT_IN
+  R14.2    일치  KiCad 네트=(이름 없음)
+  R15.1    확인 필요  KiCad 네트=BAT_RAW+Power
+           - 한 네트에 이름이 둘 이상: BAT_RAW, Power
+  R15.2    확인 필요  KiCad 네트=BAT_SAFE+Power_IN
+           - 한 네트에 이름이 둘 이상: BAT_SAFE, Power_IN
+  R16.1    일치  KiCad 네트=BAT_IN
+  R16.2    일치  KiCad 네트=(이름 없음)
+  R17.1    일치  KiCad 네트=(이름 없음)
+  R17.2    일치  KiCad 네트=GND
+  SN1.1    일치  KiCad 네트=TXEN
+  SN1.2    일치  KiCad 네트=TX0
+  SN1.3    일치  KiCad 네트=GND
+  SN1.4    일치  KiCad 네트=SIGNAL
+  SN1.5    일치  KiCad 네트=VDD3V3
+  SN2.1    일치  KiCad 네트=TXEN
+  SN2.2    일치  KiCad 네트=SIGNAL
+  SN2.3    일치  KiCad 네트=GND
+  SN2.4    일치  KiCad 네트=RX0
+  SN2.5    일치  KiCad 네트=VDD3V3
+  SW1.1    일치  KiCad 네트=BAT_IN
+  SW1.2    확인 필요  KiCad 네트=BAT_SAFE+Power_IN
+           - 한 네트에 이름이 둘 이상: BAT_SAFE, Power_IN
+  SW1.3    일치  KiCad 네트=(이름 없음)
+  T1.0    확인 필요  KiCad 네트=BAT_RAW+Power
+           - 한 네트에 이름이 둘 이상: BAT_RAW, Power
+  T2.0    일치  KiCad 네트=GND
+  T5.0    일치  KiCad 네트=GND
+  T6.0    일치  KiCad 네트=GND
+  T7.0    일치  KiCad 네트=GND
+  T8.0    일치  KiCad 네트=VDD3V3
+  T9.0    일치  KiCad 네트=BAT_IN
+  T10.0    일치  KiCad 네트=VCC5V
+  U1.1    일치  KiCad 네트=(이름 없음)
+  U1.2    일치  KiCad 네트=(이름 없음)
+  U1.3    일치  KiCad 네트=(이름 없음)
+  U1.4    일치  KiCad 네트=(이름 없음)
+  U1.5    일치  KiCad 네트=VDD3V3
+  U1.6    일치  KiCad 네트=GND
+  U1.7    일치  KiCad 네트=GND
+  U1.8    일치  KiCad 네트=VDD3V3
+  U1.9    일치  KiCad 네트=(이름 없음)
+  U1.10   일치  KiCad 네트=(이름 없음)
+  U1.11   일치  KiCad 네트=(이름 없음)
+  U1.12   일치  KiCad 네트=(이름 없음)
+  U1.13   일치  KiCad 네트=SCL
+  U1.14   일치  KiCad 네트=SDA
+  U2.1    확인 필요  KiCad 네트=BAT_RAW+Power
+           - 한 네트에 이름이 둘 이상: BAT_RAW, Power
+  U2.2    일치  KiCad 네트=GND
+  U2.3    일치  KiCad 네트=(이름 없음)
+  U2.4    일치  KiCad 네트=(이름 없음)
+  U2.5    확인 필요  KiCad 네트=BAT_RAW+Power
+           - 한 네트에 이름이 둘 이상: BAT_RAW, Power
+  U2.6    일치  KiCad 네트=(이름 없음)
+  U2.7    일치  KiCad 네트=GND
+  U2.8    확인 필요  KiCad 네트=BAT_RAW+Power
+           - 한 네트에 이름이 둘 이상: BAT_RAW, Power
+  U3.1    일치  KiCad 네트=(이름 없음)
+  U3.2    일치  KiCad 네트=(이름 없음)
+  U3.3    일치  KiCad 네트=(이름 없음)
+  U3.4    일치  KiCad 네트=GND
+  U3.5    일치  KiCad 네트=BAT_IN
+  U3.6    일치  KiCad 네트=BAT_IN
+  U3.7    일치  KiCad 네트=(이름 없음)
+  U3.8    일치  KiCad 네트=(이름 없음)
+  U3.9    일치  KiCad 네트=(이름 없음)
+
+4. 불일치·확인 필요 모아보기
+  부품 0개: 없음
+  핀 19개: C1.1, C2.1, C3.2, CN1.1, DC1.4, Q1.1, Q1.2, Q1.3, Q1.5, Q1.6, Q1.7, Q1.8, R15.1, R15.2, SW1.2, T1.0, U2.1, U2.5, U2.8
