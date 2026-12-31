@@ -61,6 +61,10 @@ COVERAGE_MIN = 0.95  # 구리가 묻힌 패드: 구리 영역이 패드 사각�
 CONFLICT_TOL = 0.003  # mm, 같은 풋프린트의 인스턴스끼리 크기·여유가 같다고 볼 오차
 DRILL_TOL = 0.02  # mm
 FLASH_TOL = 0.06  # mm, 표의 패드 중심 주변에서 구리 플래시를 찾는 반경
+RECT_RATIO = 0.98  # 마스크 영역의 면적/외곽사각형이 이보다 작으면 사각형이 아닌 윤곽(custom 패드)으로 본다
+SIMPLIFY_TOL = 0.003  # mm, 윤곽 점을 줄일 때 허용하는 벗어남
+SHAPE_TOL = 0.03  # mm, custom 패드 윤곽과 거버 마스크 영역 윤곽의 허용 어긋남
+ANCHOR_SIZE = 0.1  # mm, custom 패드 기준(anchor) 사각형 한 변. 윤곽 안쪽 패드 중심에 둔다
 
 MATCH, MISMATCH, TODO = "일치", "불일치", "확인 필요"
 SHAPES = {"R": "rect", "C": "circle", "O": "oval"}
@@ -192,6 +196,183 @@ def find_hole(holes, x, y, tol=TOL_POS):
 
 
 # --------------------------------------------------------------------------
+# 사각형이 아닌 마스크 영역(열쇠구멍 모양 등): 윤곽 다각형 처리
+# --------------------------------------------------------------------------
+def ring_area(pts):
+    """부호 있는 면적(반시계가 +). 점 목록은 닫히지 않은(끝점 반복 없는) 고리."""
+    return sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(pts, pts[1:] + pts[:1])) / 2
+
+
+def clean_ring(pts, eps=1e-4):
+    """이웃한 같은 점과 닫는 끝점 반복을 없앤 고리."""
+    out = []
+    for p in pts:
+        if not out or math.hypot(p[0] - out[-1][0], p[1] - out[-1][1]) > eps:
+            out.append(p)
+    while len(out) > 1 and math.hypot(out[0][0] - out[-1][0], out[0][1] - out[-1][1]) <= eps:
+        out.pop()
+    return out
+
+
+def _dp_keep(chain, tol):
+    """열린 점 사슬의 Douglas-Peucker. 남길 인덱스 집합(양 끝 포함)."""
+    keep = {0, len(chain) - 1}
+    stack = [(0, len(chain) - 1)]
+    while stack:
+        i, j = stack.pop()
+        best, k = 0.0, None
+        for n in range(i + 1, j):
+            d = V.segment_distance(chain[n][0], chain[n][1], chain[i], chain[j])
+            if d > best:
+                best, k = d, n
+        if k is not None and best > tol:
+            keep.add(k)
+            stack += [(i, k), (k, j)]
+    return keep
+
+
+def simplify_ring(pts, tol):
+    """닫힌 고리를 윤곽에서 tol(mm) 넘게 벗어나지 않게 줄인다(원호를 이룬 조각 점이 많다)."""
+    n = len(pts)
+    if n <= 4:
+        return list(pts)
+    far = max(range(1, n), key=lambda i: math.hypot(pts[i][0] - pts[0][0], pts[i][1] - pts[0][1]))
+    first = pts[: far + 1]
+    second = pts[far:] + pts[:1]
+    keep1 = _dp_keep(first, tol)
+    keep2 = _dp_keep(second, tol)
+    out = [first[i] for i in sorted(keep1)]
+    out += [second[i] for i in sorted(keep2) if 0 < i < len(second) - 1]
+    return out
+
+
+def _line_intersection(l1, l2):
+    """두 직선((점), (단위 방향))의 교점. 거의 평행이면 None."""
+    (px, py), (ux, uy) = l1
+    (qx, qy), (vx, vy) = l2
+    cross = ux * vy - uy * vx
+    if abs(cross) < 1e-9:
+        return None
+    t = ((qx - px) * vy - (qy - py) * vx) / cross
+    return px + t * ux, py + t * uy
+
+
+def offset_ring_inward(pts, d):
+    """고리를 안쪽으로 d(mm) 줄인다. 모서리는 각진 채로 둔다(마이터).
+
+    반지름이 d보다 작은 모서리나 d보다 짧은 변은 줄이면 뒤집힌다. 줄인 변의 방향이 원래와
+    반대가 되면 그 변을 버리고 이웃한 두 변의 교점으로 잇는다(가장 심하게 뒤집힌 변부터).
+    결과가 스스로 교차하면 ValueError.
+    """
+    sign = 1.0 if ring_area(pts) > 0 else -1.0
+    lines = []  # (오프셋한 변 위의 한 점, 단위 방향, 원래 변의 시작점)
+    for a, b in zip(pts, pts[1:] + pts[:1]):
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        ln = math.hypot(dx, dy)
+        ux, uy = dx / ln, dy / ln
+        lines.append(((a[0] + d * -sign * uy, a[1] + d * sign * ux), (ux, uy), a))
+    while True:
+        m = len(lines)
+        verts = []
+        for k in range(m):
+            pt = _line_intersection(lines[k - 1][:2], lines[k][:2])
+            verts.append(pt if pt is not None else lines[k][0])
+        worst = None
+        for k in range(m):
+            nx, ny = verts[(k + 1) % m]
+            ux, uy = lines[k][1]
+            along = (nx - verts[k][0]) * ux + (ny - verts[k][1]) * uy
+            if along < 1e-6 and (worst is None or along < worst[0]):
+                worst = (along, k)
+        if worst is None or m <= 3:
+            break
+        del lines[worst[1]]
+    if not ring_is_simple(verts):
+        raise ValueError("안쪽으로 줄인 윤곽이 스스로 교차함")
+    return verts
+
+
+def ring_is_simple(pts):
+    """고리의 두 변이 서로 교차하지 않는지(이웃한 변은 끝점만 공유)."""
+
+    def ccw(a, b, c):
+        return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+
+    n = len(pts)
+    edges = list(zip(pts, pts[1:] + pts[:1]))
+    for i in range(n):
+        for j in range(i + 1, n):
+            if j == i + 1 or (i == 0 and j == n - 1):
+                continue
+            (a, b), (c, d_) = edges[i], edges[j]
+            if ccw(a, b, c) * ccw(a, b, d_) < 0 and ccw(c, d_, a) * ccw(c, d_, b) < 0:
+                return False
+    return True
+
+
+def ring_bbox(pts):
+    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def covered_at(raster, x, y, g=100):
+    i, j = round(x * V.UNIT / g), round(y * V.UNIT / g)
+    return any(a <= i < b for a, b in raster.get(j, ()))
+
+
+def poly_coverage(raster, ring, step=0.05):
+    """고리 안쪽 격자점(간격 step mm) 중 구리로 덮인 비율."""
+    x0, y0, x1, y1 = ring_bbox(ring)
+    total = cov = 0
+    ny, nx = int((y1 - y0) / step), int((x1 - x0) / step)
+    for a in range(ny + 1):
+        y = y0 + step / 2 + a * step
+        for b in range(nx + 1):
+            x = x0 + step / 2 + b * step
+            if V.point_in_polygon(x, y, ring):
+                total += 1
+                cov += covered_at(raster, x, y)
+    return cov / total if total else 0.0
+
+
+def ring_distance(x, y, ring):
+    return min(V.segment_distance(x, y, a, b) for a, b in zip(ring, ring[1:] + ring[:1]))
+
+
+def mask_region_ring(o):
+    """마스크 영역 개구의 윤곽(mm 고리)과 면적/외곽사각형 비. 사각형에 가깝거나 윤곽이 둘 이상이면 None."""
+    if o is None or o["shape"] != "G" or o.get("obj") is None or len(o["obj"][2]) != 1:
+        return None
+    ring = clean_ring([(V.mm(x), V.mm(y)) for x, y in o["obj"][2][0]])
+    ratio = abs(ring_area(ring)) / (o["w"] * o["h"])
+    return None if ratio >= RECT_RATIO else (ring, ratio)
+
+
+def poly_shape_deviation(pad_ring, mask_ring, margin):
+    """배치된 custom 패드 윤곽과 거버 마스크 영역 윤곽의 어긋남(mm).
+
+    (a) 패드 꼭짓점은 마스크 영역 안쪽에 있고 경계에서 margin(변) ~ margin×√2(마스크의 안쪽으로 파인
+        직각 모서리, 마이터로 줄인 곳) 떨어져 있어야 한다.
+    (b) 마스크 꼭짓점은 패드 윤곽에서 margin(변) ~ margin×√2(마스크의 바깥쪽 모서리) 떨어져 있어야 한다.
+    범위를 벗어난 만큼의 최댓값을 돌려준다. 안쪽에 있어야 할 꼭짓점이 바깥이면 큰 값.
+    마스크 모서리에서는 KiCad가 여유만큼 넓힐 때 모서리가 둥글어져 원본보다 최대 (√2−1)×margin 작아질 수 있다
+    (직각 모서리 기준 0.042 mm). 이 오차는 --kicad-cli 단계에서 KiCad가 실제로 낸 마스크 윤곽과 대조한다.
+    """
+    dev = 0.0
+    lo, hi = margin, margin * math.sqrt(2)
+    for x, y in pad_ring:
+        if not V.point_in_polygon(x, y, mask_ring):
+            dev = max(dev, 1.0)
+        else:
+            dist = ring_distance(x, y, mask_ring)
+            dev = max(dev, lo - dist, dist - hi)
+    for x, y in mask_ring:
+        dist = ring_distance(x, y, pad_ring)
+        dev = max(dev, lo - dist, dist - hi)
+    return dev
+
+
+# --------------------------------------------------------------------------
 # 패드 측정 (거버 → 풋프린트 로컬 좌표)
 # --------------------------------------------------------------------------
 def measure_pad(part, pad, table_exp, is_th, layers):
@@ -234,19 +415,38 @@ def measure_pad(part, pad, table_exp, is_th, layers):
         exp_src = "같은 풋프린트 다른 패드의 여유" if table_exp else "이 보드의 기본 여유"
         if mask is None:
             raise ValueError(f"{pin}: 구리도 마스크도 찾지 못함")
-        cw, ch = mask["w"] - 2 * exp, mask["h"] - 2 * exp
-        rect = (x - cw / 2, y - ch / 2, x + cw / 2, y + ch / 2)
-        cov = coverage(layers.raster(side), rect)
-        out["cu"] = {"shape": "rect", "w": cw, "h": ch, "estimated": True}
-        out["cu_basis"] = (
-            f"추정: 구리가 {cu_ext}의 영역·풀에 묻혀 분리 불가 → 마스크 개구 − 2×{fnum(exp)} "
-            f"({exp_src}), 구리 영역이 이 사각형의 {cov:.0%}를 덮음"
-        )
+        rp = mask_region_ring(mask)
+        if rp:
+            # 마스크 개구가 사각형이 아닌 영역(예: Q3 탭의 열쇠구멍 모양): 외곽사각형이 아니라 윤곽을 따른다
+            ring = simplify_ring(rp[0], SIMPLIFY_TOL)
+            inner = offset_ring_inward(ring, exp)
+            bx0, by0, bx1, by1 = ring_bbox(inner)
+            cov = poly_coverage(layers.raster(side), inner)
+            out["cu"] = {"shape": "custom", "w": bx1 - bx0, "h": by1 - by0, "estimated": True, "poly": inner}
+            out["cu_basis"] = (
+                f"추정: 구리가 {cu_ext}의 영역·풀에 묻혀 분리 불가 → 사각형이 아닌 마스크 영역 윤곽"
+                f"(꼭짓점 {len(rp[0])}개, 외곽사각형 면적의 {rp[1]:.0%})을 {fnum(exp)} 안쪽으로 줄인 다각형"
+                f"(꼭짓점 {len(inner)}개)을 custom 패드로 사용 ({exp_src}), 구리 영역이 이 다각형의 {cov:.0%}를 덮음"
+            )
+            out["mask_poly"] = {"vertices": len(rp[0]), "ratio": rp[1], "margin": exp}
+        else:
+            cw, ch = mask["w"] - 2 * exp, mask["h"] - 2 * exp
+            rect = (x - cw / 2, y - ch / 2, x + cw / 2, y + ch / 2)
+            cov = coverage(layers.raster(side), rect)
+            out["cu"] = {"shape": "rect", "w": cw, "h": ch, "estimated": True}
+            out["cu_basis"] = (
+                f"추정: 구리가 {cu_ext}의 영역·풀에 묻혀 분리 불가 → 마스크 개구 − 2×{fnum(exp)} "
+                f"({exp_src}), 구리 영역이 이 사각형의 {cov:.0%}를 덮음"
+            )
         out["coverage"] = cov
 
     cu = out["cu"]
     # 마스크 여유 = 개구와 구리의 차이(두 방향 평균)
-    if mask:
+    if "mask_poly" in out:
+        out["mask_margin"] = out["mask_poly"]["margin"]
+        out["mask_spread"] = 0.0
+        out["mask_open"] = (mask["w"], mask["h"])
+    elif mask:
         mw, mh = (mask["w"] - cu["w"]) / 2, (mask["h"] - cu["h"]) / 2
         out["mask_margin"] = (mw + mh) / 2
         out["mask_spread"] = abs(mw - mh)
@@ -331,11 +531,20 @@ def to_local(part, m, pad):
         "mask_margin": m["mask_margin"],
         "paste_margin": m["paste_margin"],
         "drill": None,
+        "poly": None,
     }
     # 페이스트 전용 개구: 보드 방향 오프셋을 풋프린트 로컬(0°, KiCad Y 아래쪽) 위치로 되돌린다.
     ox, oy = V.place(part, 0.0, 0.0)
     ex = tuple(a - b for a, b in zip(V.place(part, 1.0, 0.0), (ox, oy)))
     ey = tuple(a - b for a, b in zip(V.place(part, 0.0, 1.0), (ox, oy)))
+    if cu.get("poly"):
+        # custom 패드 윤곽: 보드 좌표 점을 패드 중심 기준 로컬(KiCad Y 아래쪽) 상대 좌표로
+        pts = []
+        for wx, wy in cu["poly"]:
+            dx, dy = wx - m["x"], wy - m["y"]
+            pts.append((round(dx * ex[0] + dy * ex[1], 4) + 0.0, round(-(dx * ey[0] + dy * ey[1]), 4) + 0.0))
+        bx0, by0, bx1, by1 = ring_bbox(pts)
+        local.update(poly=pts, w=bx1 - bx0, h=by1 - by0)
     extras = []
     for e in m.get("paste_extra", []):
         lx = e["dx"] * ex[0] + e["dy"] * ex[1]
@@ -364,6 +573,12 @@ def same_value(a, b):
     return abs(a - b) <= CONFLICT_TOL
 
 
+def same_poly(a, b):
+    if a is None or b is None:
+        return a is b
+    return len(a) == len(b) and all(abs(p[0] - q_[0]) <= CONFLICT_TOL and abs(p[1] - q_[1]) <= CONFLICT_TOL for p, q_ in zip(a, b))
+
+
 def same_extras(a, b):
     key = lambda e: (round(e["x"], 3), round(e["y"], 3))
     a, b = sorted(a, key=key), sorted(b, key=key)
@@ -387,6 +602,8 @@ def aggregate(fp, observations):
             for key in ("shape", "w", "h", "mask_margin", "paste_margin", "drill"):
                 if not same_value(first[key], locs[i][key]):
                     conflicts.append((fp, first["pin"], ref, key, first[key], locs[i][key]))
+            if not same_poly(first["poly"], locs[i]["poly"]):
+                conflicts.append((fp, first["pin"], ref, "poly", first["poly"], locs[i]["poly"]))
             if not same_extras(first["paste_extra"], locs[i]["paste_extra"]):
                 conflicts.append((fp, first["pin"], ref, "paste_extra", first["paste_extra"], locs[i]["paste_extra"]))
         pads.append(merged)
@@ -437,6 +654,9 @@ def measure_footprint(fp, parts, layers):
             if m0["mask"]
             else "마스크 개구 없음"
         )
+        if m0.get("mask_poly"):
+            mp = m0["mask_poly"]
+            p["mask_basis"] += f" (사각형 아님: 꼭짓점 {mp['vertices']}개, 외곽사각형 면적의 {mp['ratio']:.0%}, 윤곽을 따름)"
         p["coverage"] = m0.get("coverage")
         p["cu_other"] = m0.get("cu_other")
     return pads, conflicts, [o[0] for o in observations]
@@ -446,11 +666,15 @@ def measure_footprint(fp, parts, layers):
 # .kicad_mod 출력
 # --------------------------------------------------------------------------
 def pad_extent(pads):
-    x0 = min(p["x"] - p["w"] / 2 for p in pads)
-    x1 = max(p["x"] + p["w"] / 2 for p in pads)
-    y0 = min(p["y"] - p["h"] / 2 for p in pads)
-    y1 = max(p["y"] + p["h"] / 2 for p in pads)
-    return x0, y0, x1, y1
+    """패드 바깥 사각형. custom 패드는 윤곽 점의 범위를 쓴다."""
+    boxes = []
+    for p in pads:
+        if p.get("poly"):
+            bx0, by0, bx1, by1 = ring_bbox(p["poly"])
+            boxes.append((p["x"] + bx0, p["y"] + by0, p["x"] + bx1, p["y"] + by1))
+        else:
+            boxes.append((p["x"] - p["w"] / 2, p["y"] - p["h"] / 2, p["x"] + p["w"] / 2, p["y"] + p["h"] / 2))
+    return (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
 
 
 def sort_pads(pads):
@@ -485,10 +709,12 @@ def emit_footprint(spec):
         else:
             kind = "smd"
             layers = '"F.Cu" "F.Mask"' + (' "F.Paste"' if p["paste_margin"] is not None else "")
+        custom = bool(p.get("poly"))
+        size = (ANCHOR_SIZE, ANCHOR_SIZE) if custom else (p["w"], p["h"])
         s = (
             f"\t(pad {q(p['pin'])} {kind} {p['shape']}\n"
             f"\t\t(at {fnum(p['x'])} {fnum(p['y'])})\n"
-            f"\t\t(size {fnum(p['w'])} {fnum(p['h'])})\n"
+            f"\t\t(size {fnum(size[0])} {fnum(size[1])})\n"
         )
         if p["drill"]:
             d = p["drill"]
@@ -499,6 +725,12 @@ def emit_footprint(spec):
             s += f"\t\t(solder_paste_margin {fnum(p['paste_margin'])})\n"
         if p["drill"]:
             s += "\t\t(remove_unused_layers no)\n"
+        if custom:
+            # 구리 윤곽은 기준(anchor) 위에 얹은 다각형(패드 중심 기준 상대 좌표). 마스크는 여유값이 윤곽을 바깥으로 넓힌다.
+            s += "\t\t(options\n\t\t\t(clearance outline)\n\t\t\t(anchor rect)\n\t\t)\n"
+            s += "\t\t(primitives\n\t\t\t(gr_poly\n\t\t\t\t(pts\n"
+            s += "".join(f"\t\t\t\t\t(xy {fnum(a)} {fnum(b)})\n" for a, b in p["poly"])
+            s += "\t\t\t\t)\n\t\t\t\t(width 0)\n\t\t\t\t(fill yes)\n\t\t\t)\n\t\t)\n"
         s += "\t)\n"
         lines.append(s)
     # 페이스트 전용 개구: 구리·마스크 없이 페이스트 층에만 있는 번호 없는 패드
@@ -531,6 +763,15 @@ def parse_footprint(text):
             d = ("oval", float(drill[2]), float(drill[3])) if drill[1] == "oval" else ("round", float(drill[1]))
         smm = CS.kid(pad, "solder_mask_margin")
         spm = CS.kid(pad, "solder_paste_margin")
+        poly = None
+        if pad[3] == "custom":
+            prims = CS.kid(pad, "primitives")
+            gp = CS.kid(prims, "gr_poly")
+            poly = [(float(xy[1]), float(xy[2])) for xy in CS.kids(CS.kid(gp, "pts"), "xy")]
+        w_, h_ = float(size[1]), float(size[2])
+        if poly:
+            bx0, by0, bx1, by1 = ring_bbox(poly)
+            w_, h_ = bx1 - bx0, by1 - by0
         (paste_only if pad[1] == "" else pads).append(
             {
                 "pin": pad[1],
@@ -538,8 +779,9 @@ def parse_footprint(text):
                 "shape": pad[3],
                 "x": float(at[1]),
                 "y": float(at[2]),
-                "w": float(size[1]),
-                "h": float(size[2]),
+                "w": w_,
+                "h": h_,
+                "poly": poly,
                 "drill": d,
                 "layers": list(CS.kid(pad, "layers")[1:]),
                 "mask_margin": float(smm[1]) if smm else 0.0,
@@ -593,14 +835,48 @@ def check_part(ref, part, fp, layers):
     sw = swapped(placed_angle(part))
     used = {k: set() for k in ("cu", "mask", "paste", "other", "hole")}  # 개구 하나는 패드 하나만 쓴다
     res = {"ref": ref, "n": len(fp["pads"]), "cu": 0, "mask": 0, "paste": 0, "paste_only": 0, "drill": 0, "th": 0, "other": 0,
-           "pos": 0.0, "size": 0.0, "problems": [], "region_cu": 0}
+           "pos": 0.0, "size": 0.0, "problems": [], "region_cu": 0, "poly": 0, "poly_n": 0, "poly_dev": 0.0}
     boxes, no_paste = [], []
     for p in fp["pads"]:
         x, y = kicad_place(part, p["x"], p["y"])
         w, h = (p["h"], p["w"]) if sw else (p["w"], p["h"])
-        boxes.append({"x": x, "y": y, "w": w, "h": h})
         th = p["drill"] is not None
         tag = f"패드 {p['pin']}"
+        if p.get("poly"):
+            # custom 패드: 윤곽을 배치해 구리 영역·마스크 영역 윤곽과 대조한다
+            ring = [kicad_place(part, p["x"] + a, p["y"] + b) for a, b in p["poly"]]
+            bx0, by0, bx1, by1 = ring_bbox(ring)
+            boxes.append({"x": (bx0 + bx1) / 2, "y": (by0 + by1) / 2, "w": bx1 - bx0, "h": by1 - by0})
+            res["poly_n"] += 1
+            cov = poly_coverage(layers.raster(side), ring)
+            if cov >= COVERAGE_MIN:
+                res["cu"] += 1
+                res["region_cu"] += 1
+            else:
+                res["problems"].append(f"{tag}: {Layers.EXT['cu'][side]} 구리 영역이 custom 윤곽의 {cov:.0%}만 덮음")
+            m = p["mask_margin"]
+            best = None
+            for o in layers.get("mask", side):
+                if id(o) in used["mask"] or math.hypot(o["x"] - x, o["y"] - y) > TOL_POS:
+                    continue
+                mr = mask_region_ring(o)
+                if mr is None:
+                    continue
+                dev = poly_shape_deviation(ring, mr[0], m)
+                if best is None or dev < best[0]:
+                    best = (dev, o)
+            if best is None:
+                res["problems"].append(f"{tag}: {Layers.EXT['mask'][side]}에 사각형이 아닌 마스크 영역 개구가 ({x:.3f}, {y:.3f}) 근처에 없음")
+            elif best[0] > SHAPE_TOL:
+                res["problems"].append(f"{tag}: custom 윤곽과 마스크 영역 윤곽이 {best[0]:.3f} mm 어긋남(허용 {SHAPE_TOL})")
+            else:
+                used["mask"].add(id(best[1]))
+                res["mask"] += 1
+                res["poly"] += 1
+                res["poly_dev"] = max(res["poly_dev"], best[0])
+            no_paste.append((tag, boxes[-1]))
+            continue
+        boxes.append({"x": x, "y": y, "w": w, "h": h})
         # 구리
         cu = None
         for o in layers.get("cu", side):
@@ -712,6 +988,9 @@ def descr_for(fp, refs, is_weak, pads):
     )
     if any(p["estimated"] for p in pads):
         base += " 일부 패드 구리 크기는 마스크 개구에서 추정(근거는 footprint_check_report.txt)."
+    for p in pads:
+        if p.get("poly"):
+            base += f" 패드 {p['pin']}은 사각형이 아닌 마스크 영역 윤곽을 따르는 custom 패드."
     if is_weak:
         base += f" 핀 번호 대응 {TODO}: {V.PIN_BASIS[fp]}"
     return base
@@ -735,7 +1014,7 @@ def build_library(layers, cpl, sch_parts):
             "tags": f"ArduinoUnoQV1.1 import {TODO if is_weak else ''}".strip(),
             "th": fp in V.THROUGH_HOLE,
             "pads": [
-                {k: p[k] for k in ("pin", "x", "y", "shape", "w", "h", "mask_margin", "paste_margin", "drill", "paste_extra")}
+                {k: p[k] for k in ("pin", "x", "y", "shape", "w", "h", "mask_margin", "paste_margin", "drill", "paste_extra", "poly")}
                 for p in pads
             ],
         }
@@ -816,6 +1095,10 @@ def build_report(specs, conflicts, instances, measured, results, cpl, sch_parts)
     th_total = sum(r["th"] for r in results)
     w(f"  관통홀 패드 드릴 일치 {sum(r['drill'] for r in results)}/{th_total}, 반대면 구리 {sum(r['other'] for r in results)}/{th_total}")
     w(f"  구리 크기를 추정한 풋프린트 패드(마스크 − 여유): {est}개 (풋프린트 기준)")
+    poly_fp = sum(1 for fp in measured for p in measured[fp] if p["poly"])
+    poly_total = sum(r["poly_n"] for r in results)
+    w(f"  사각형이 아닌 마스크 영역 윤곽을 따르는 custom 패드 윤곽 일치 {sum(r['poly'] for r in results)}/{poly_total}"
+      f" (풋프린트 기준 {poly_fp}개), 윤곽이 허용 범위를 벗어난 양의 최댓값 {max([r['poly_dev'] for r in results] + [0.0]):.3f} mm (허용 {SHAPE_TOL})")
     w(f"  인스턴스 간 불일치: {len(conflicts)}건")
     w(f"  최대 구리 위치 오차 {max(r['pos'] for r in results):.3f} mm (허용 {TOL_POS}), "
       f"최대 구리 크기 오차 {max(r['size'] for r in results):.3f} mm (허용 {TOL_SIZE})")
@@ -829,6 +1112,8 @@ def build_report(specs, conflicts, instances, measured, results, cpl, sch_parts)
     w("  페이스트 층 개구가 패드 면적과 겹치는데(verify의 overlaps와 같은 기준) 풋프린트의 어떤 페이스트 개구와도 대응하지 않으면 불일치.")
     w("  패드 중심과 떨어진 개구는 번호 없는 페이스트 전용 패드(F.Paste만)로 재현하고, 그 위치·크기도 거버와 대조한다.")
     w("  관통홀: 도금 드릴(지름·슬롯 길이 ±0.02 mm)과 반대면 구리 플래시가 있다.")
+    w("  custom 패드(마스크 개구가 사각형이 아닌 영역): 배치한 구리 윤곽의 꼭짓점이 모두 거버 마스크 영역 안쪽에 있고, 경계에서 여유(변)~여유×√2(직각 모서리)")
+    w(f"    떨어져 있으며, 마스크 영역의 꼭짓점도 윤곽에서 그 범위 안에 있다(범위 밖으로 벗어나는 양의 허용치 {SHAPE_TOL} mm). 구리 영역은 윤곽 안쪽 격자점의 95% 이상을 덮는다.")
     w(f"  {TODO}: 기하는 맞지만 핀 번호 대응 근거가 약한 풋프린트(CN2, Q3).")
     w("")
     w("풋프린트별 패드 표 (로컬 좌표 mm, KiCad Y 아래쪽, 0° = CPL 회전 0)")
@@ -844,6 +1129,9 @@ def build_report(specs, conflicts, instances, measured, results, cpl, sch_parts)
             w(pad_line(p))
             w(f"        구리: {p['basis']}")
             w(f"        마스크: {p['mask_basis']} / 페이스트: {p['paste_basis']}")
+            if p["poly"]:
+                w(f"        custom 패드: 기준 사각형 {fnum(ANCHOR_SIZE)}×{fnum(ANCHOR_SIZE)} + gr_poly 윤곽 꼭짓점 {len(p['poly'])}개"
+                  f" (패드 중심 기준 상대 좌표), 마스크 여유 {p['mask_margin']:+.4f}가 윤곽을 바깥으로 넓혀 원본 마스크 영역을 만든다")
             for e in p["paste_extra"]:
                 w(f"        페이스트 전용 패드(번호 없음, F.Paste만): {e['shape']} {fnum(e['w'])}×{fnum(e['h'])} "
                   f"위치 ({fnum(e['x'])}, {fnum(e['y'])})")
@@ -992,26 +1280,51 @@ def kicad_pcb_text(texts, cpl):
             lay = [flip.get(l, l) if bottom else l for l in p["layers"]]
             ly = -p["y"] if bottom else p["y"]
             kind = "thru_hole" if p["drill"] else "smd"
+            size = (ANCHOR_SIZE, ANCHOR_SIZE) if p["poly"] else (p["w"], p["h"])
             s += (
                 f"\t\t(pad {q(p['pin'])} {kind} {p['shape']}\n"
                 f"\t\t\t(at {fnum(p['x'])} {fnum(ly)} {a})\n"
-                f"\t\t\t(size {fnum(p['w'])} {fnum(p['h'])})\n"
+                f"\t\t\t(size {fnum(size[0])} {fnum(size[1])})\n"
             )
             if p["drill"]:
                 d = p["drill"]
                 s += f"\t\t\t(drill {fnum(d[1])})\n" if d[0] == "round" else f"\t\t\t(drill oval {fnum(d[1])} {fnum(d[2])})\n"
-            s += f"\t\t\t(layers {' '.join(q(l) for l in lay)})\n\t\t\t(uuid {q(uid(str(i)))})\n\t\t)\n"
+            s += f"\t\t\t(layers {' '.join(q(l) for l in lay)})\n"
+            if p["mask_margin"]:
+                s += f"\t\t\t(solder_mask_margin {fnum(p['mask_margin'])})\n"
+            if p["poly"]:
+                # 뒤집힌(Bottom) 풋프린트는 풋프린트 안의 모든 좌표의 y가 뒤집혀 저장된다
+                pts = "".join(f"\t\t\t\t\t\t(xy {fnum(a_)} {fnum(-b_ if bottom else b_)})\n" for a_, b_ in p["poly"])
+                s += (
+                    "\t\t\t(options\n\t\t\t\t(clearance outline)\n\t\t\t\t(anchor rect)\n\t\t\t)\n"
+                    f"\t\t\t(primitives\n\t\t\t\t(gr_poly\n\t\t\t\t\t(pts\n{pts}\t\t\t\t\t)\n"
+                    "\t\t\t\t\t(width 0)\n\t\t\t\t\t(fill yes)\n\t\t\t\t)\n\t\t\t)\n"
+                )
+            s += f"\t\t\t(uuid {q(uid(str(i)))})\n\t\t)\n"
         body.append(s + "\t)\n")
     return "".join(head) + "".join(body) + ")\n"
 
 
 def read_kicad_flashes(text):
-    """KiCad가 낸 거버의 플래시: [(x, y, 모양, w, h)] mm. 좌표 형식은 4.6."""
+    """KiCad가 낸 거버의 플래시: [(x, y, 모양, w, h, 윤곽)] mm. 좌표 형식은 4.6.
+
+    custom 패드는 `FreePoly` 매크로 조리개의 플래시로 나온다: 모양 "P", w·h는 외곽사각형,
+    윤곽은 플래시 위치를 더한 꼭짓점 목록. 다른 모양의 윤곽은 None.
+    """
     apertures, flashes = {}, []
+    macros = {}
+    for m in re.finditer(r"%AM(FreePoly\w*)\*\s*(.*?)\*%", text, re.S):
+        nums = [t for t in m.group(2).replace("\n", "").split(",") if t.strip()]
+        vals = [float(t) for t in nums[3:-1]]  # 4,1,<개수>, x1,y1,..., $1(회전)
+        macros[m.group(1)] = [(vals[i], vals[i + 1]) for i in range(0, len(vals) - 1, 2)]
     cur = None
     x = y = 0
     for raw in text.splitlines():
         line = raw.strip()
+        m = re.fullmatch(r"%ADD(\d+)(FreePoly\w*),[\d.]+\*%", line)
+        if m:
+            apertures[int(m.group(1))] = ("P", macros[m.group(2)])
+            continue
         m = re.fullmatch(r"%ADD(\d+)([CRO]),([\d.]+)(?:X([\d.]+))?\*%", line)
         if m:
             code, shape, a, b = m.groups()
@@ -1027,8 +1340,15 @@ def read_kicad_flashes(text):
                 x = int(m.group(1)) / 1e6
             if m.group(2) is not None:
                 y = int(m.group(2)) / 1e6
+            if cur not in apertures:
+                continue  # 구리 층에는 없는 조리개 종류(마스크 층의 RoundRect 등)
+            if apertures[cur][0] == "P":
+                ring = clean_ring([(x + a, y + b) for a, b in apertures[cur][1]])
+                bx0, by0, bx1, by1 = ring_bbox(ring)
+                flashes.append((x, y, "P", bx1 - bx0, by1 - by0, ring))
+                continue
             shape, w, h = apertures[cur]
-            flashes.append((x, y, shape, w, h))
+            flashes.append((x, y, shape, w, h, None))
             continue
         m = re.fullmatch(r"(?:X(-?\d+))?(?:Y(-?\d+))?D0[12]\*", line)
         if m:
@@ -1122,6 +1442,17 @@ def kicad_cli_check(files, texts, cpl, layers, estimated):
             print(f"(c) 임시 보드 거버 내보내기 실패: {r.stderr.strip()[:300]}")
         else:
             failures += not compare_kicad_gerbers(found, texts, cpl, layers, estimated)
+        # (d) 마스크: custom 패드의 마스크 윤곽을 KiCad가 낸 B/F.Mask와 원본 .GTS/.GBS 영역에서 대조
+        mdir = tmp / "mask"
+        mdir.mkdir()
+        r = run_cli([exe, "pcb", "export", "gerbers", "--layers", "F.Mask,B.Mask", "--no-x2", "--no-protel-ext",
+                     "-o", str(mdir), str(pcb)], tmp)
+        mfound = {p.name: p for p in mdir.glob("*.gbr")}
+        if r.returncode != 0 or not mfound:
+            failures += 1
+            print(f"(d) 마스크 거버 내보내기 실패: {r.stderr.strip()[:300]}")
+        else:
+            failures += not compare_kicad_masks(mfound, texts, cpl, layers)
     print("kicad-cli 확인 " + ("모두 통과" if failures == 0 else f"실패 {failures}건"))
     return 1 if failures else 0
 
@@ -1146,16 +1477,26 @@ def compare_kicad_gerbers(found, texts, cpl, layers, estimated):
                     continue
                 x, y = kicad_place(part, p["x"], p["y"])
                 w, h = (p["h"], p["w"]) if sw else (p["w"], p["h"])
-                expected.append((x, y, w, h, (part["footprint"], p["pin"]) in estimated))
+                ring = None
+                if p["poly"]:
+                    ring = clean_ring([kicad_place(part, p["x"] + a, p["y"] + b) for a, b in p["poly"]])
+                    bx0, by0, bx1, by1 = ring_bbox(ring)
+                    w, h = bx1 - bx0, by1 - by0
+                expected.append((x, y, w, h, (part["footprint"], p["pin"]) in estimated, ring))
         # KiCad의 거버는 Y 위쪽이라 우리의 거버 좌표 (x, y)와 같다
         used, miss_doc, matched = set(), 0, []
-        for x, y, w, h, est in expected:
+        for x, y, w, h, est, ring in expected:
             best = None
-            for i, (fx, fy, shape, fw, fh) in enumerate(flashes):
-                if i in used:
+            for i, (fx, fy, shape, fw, fh, fring) in enumerate(flashes):
+                if i in used or (shape == "P") != (ring is not None):
                     continue
                 d = math.hypot(fx - x, fy - y)
                 if d <= 0.005 and abs(fw - w) <= 0.005 and abs(fh - h) <= 0.005 and (best is None or d < best[0]):
+                    if ring is not None and not (
+                        len(ring) == len(fring)
+                        and all(any(math.hypot(a - c, b - e) <= 0.005 for c, e in fring) for a, b in ring)
+                    ):
+                        continue  # custom 패드는 윤곽의 모든 꼭짓점이 같아야 한다
                     best = (d, i)
             if best:
                 used.add(best[1])
@@ -1165,7 +1506,7 @@ def compare_kicad_gerbers(found, texts, cpl, layers, estimated):
         orig = [o for o in layers.get("cu", side) if o["shape"] != "G"]
         near = skipped = 0
         for i, est in matched:
-            fx, fy, shape, fw, fh = flashes[i]
+            fx, fy, shape, fw, fh, _ring = flashes[i]
             if est:
                 skipped += 1
             elif any(
@@ -1185,6 +1526,45 @@ def compare_kicad_gerbers(found, texts, cpl, layers, estimated):
     return ok_all
 
 
+def compare_kicad_masks(found, texts, cpl, layers):
+    """custom 패드의 마스크: KiCad가 낸 마스크 윤곽(FreePoly)과 원본 마스크 영역 윤곽의 최대 거리."""
+    ok_all, n = True, 0
+    for kicad_layer, side in (("F_Mask", "Top"), ("B_Mask", "Bottom")):
+        path = next((p for name, p in found.items() if kicad_layer in name), None)
+        if path is None:
+            print(f"(d) {kicad_layer} 거버를 찾지 못함: {sorted(found)}")
+            return False
+        polys = [f for f in read_kicad_flashes(path.read_text(encoding="utf-8", errors="replace")) if f[2] == "P"]
+        for ref in sorted(cpl, key=V.natural_key):
+            part = cpl[ref]
+            if part["side"] != side:
+                continue
+            for p in parse_footprint(texts[part["footprint"]])["pads"]:
+                if not p["poly"]:
+                    continue
+                n += 1
+                x, y = kicad_place(part, p["x"], p["y"])
+                kr = next((f for f in polys if math.hypot(f[0] - x, f[1] - y) <= 0.005), None)
+                orig = next((mask_region_ring(o) for o in layers.get("mask", side)
+                             if math.hypot(o["x"] - x, o["y"] - y) <= TOL_POS and mask_region_ring(o)), None)
+                if kr is None or orig is None:
+                    ok_all = False
+                    print(f"(d) {ref} 패드 {p['pin']}: KiCad {kicad_layer}의 윤곽 또는 원본 영역을 찾지 못함")
+                    continue
+                d1 = max(ring_distance(a, b, orig[0]) for a, b in kr[5])
+                d2 = max(ring_distance(a, b, kr[5]) for a, b in orig[0])
+                good = max(d1, d2) <= SHAPE_TOL
+                ok_all &= good
+                print(
+                    f"(d) {ref} 패드 {p['pin']} {kicad_layer}: KiCad 마스크 윤곽과 원본 {Layers.EXT['mask'][side]} 영역의 최대 거리 "
+                    f"{max(d1, d2):.3f} mm (면적 {abs(ring_area(kr[5])):.3f} vs {abs(ring_area(orig[0])):.3f} mm²) "
+                    f"{'— 통과' if good else '— 실패'}"
+                )
+    if n == 0:
+        print("(d) custom 패드가 없음")
+    return ok_all
+
+
 # --------------------------------------------------------------------------
 # 자체 시험
 # --------------------------------------------------------------------------
@@ -1197,7 +1577,15 @@ def _gerber(apertures, flashes, extra=""):
     return "\n".join(lines) + "\n" + extra + "M02*\n"
 
 
-def _layers(cu=(), mask=(), paste=(), side="Top", holes=(), region_cu=None):
+def _region_gerber(points):
+    """점 목록(mm, 닫히지 않은 고리) 하나로 된 영역 거버(4.4 형식)."""
+    xy = [f"X{round(x * 1e4)}Y{round(y * 1e4)}" for x, y in points]
+    lines = ["%FSLAX44Y44*%", "%MOMM*%", "%LPD*%", "G36*", xy[0] + "D02*", "G01*"]
+    lines += [c + "D01*" for c in xy[1:] + xy[:1]]
+    return "\n".join(lines + ["G37*", "M02*"]) + "\n"
+
+
+def _layers(cu=(), mask=(), paste=(), side="Top", holes=(), region_cu=None, region_mask=None):
     ext = Layers.EXT
     objs = {e: V.parse_gerber(_gerber({}, [])) for kind in ext.values() for e in kind.values()}
     for kind, spec in (("cu", cu), ("mask", mask), ("paste", paste)):
@@ -1206,6 +1594,8 @@ def _layers(cu=(), mask=(), paste=(), side="Top", holes=(), region_cu=None):
             objs[ext[kind][side]] = V.parse_gerber(_gerber(apertures, flashes))
     if region_cu:
         objs[ext["cu"][side]] = V.parse_gerber(region_cu)
+    if region_mask:
+        objs[ext["mask"][side]] = V.parse_gerber(region_mask)
     return Layers(objs, list(holes))
 
 
@@ -1352,6 +1742,49 @@ def self_test():
         bare = dict(model_q, paste_only=[])
         res = check_part("Q", part, bare, L)
         expect(any("대응하지 않음" in pr for pr in res["problems"]) and res["paste"] == 0, f"{side} {rot}°: 빠진 페이스트 개구는 불일치여야 함 {res['problems']}")
+
+    # 5d. 사각형이 아닌 마스크 영역(열쇠구멍): 안쪽으로 줄인 윤곽은 단순하고 경계에서 d만큼 떨어져 있다
+    key = [(8.05, 19.6), (10, 19.6), (10, 19.0), (14, 19.0), (14, 21.0), (10, 21.0), (10, 20.4), (8.05, 20.4), (8, 20.35), (8, 19.65)]
+    d = 0.1016
+    inner = offset_ring_inward(key, d)
+    expect(ring_is_simple(inner) and len(inner) < len(key), f"모서리 0.05 mm가 d보다 작아 사라져야 함: {len(inner)}")
+    expect(all(d - 1e-3 <= ring_distance(x, y, key) <= d * math.sqrt(2) + 1e-3 for x, y in inner), "줄인 윤곽의 꼭짓점은 원래 경계에서 d~d√2 떨어져 있어야 함")
+    box = offset_ring_inward([(0, 0), (4, 0), (4, 2), (0, 2)], 0.1)
+    bx = ring_bbox(box)
+    expect(close(bx[2] - bx[0], 3.8) and close(bx[3] - bx[1], 1.8), f"사각형은 사각형으로 줄어야 함 {bx}")
+    expect(not ring_is_simple([(0, 0), (2, 2), (2, 0), (0, 2)]), "나비매듭은 단순하지 않다")
+    expect(mask_region_ring({"shape": "G", "obj": ("region", True, [[(round(x * 1e4), round(y * 1e4)) for x, y in key]]),
+                              "w": 6.0, "h": 2.0}) is not None, "열쇠구멍 영역은 사각형이 아님")
+    expect(mask_region_ring({"shape": "R", "obj": None, "w": 6.0, "h": 2.0}) is None, "플래시는 사각형")
+    local_key = [(x - 11.0, y - 20.0) for x, y in key]  # 외곽사각형 중심이 원점(verify 로컬, Y 위쪽)
+    for side, rot in (("Top", 0), ("Top", 90), ("Bottom", 180), ("Bottom", 270)):
+        part = {"x": 110000, "y": 200000, "side": side, "rot": rot}
+        pad = ("2", 0.0, 0.0, 6.0, 2.0)
+        world = [V.place(part, a, b) for a, b in local_key]
+        c0 = V.place(part, 0.0, 0.0)
+        big = [(c0[0] - 8, c0[1] - 8), (c0[0] + 8, c0[1] - 8), (c0[0] + 8, c0[1] + 8), (c0[0] - 8, c0[1] + 8)]
+        L = _layers(side=side, region_mask=_region_gerber(world), region_cu=_region_gerber(big))
+        m = measure_pad(part, pad, [d], False, L)
+        expect(m["cu"]["shape"] == "custom" and m["cu"]["estimated"] and close(m["mask_margin"], d), f"{side} {rot}°: custom 패드로 읽어야 함 {m['cu']['shape']}")
+        expect(m["coverage"] >= COVERAGE_MIN and "윤곽" in m["cu_basis"], f"{side} {rot}°: 근거 문구")
+        loc = to_local(part, m, pad)
+        expect(loc["shape"] == "custom" and loc["poly"] and len(loc["poly"]) == len(inner), f"{side} {rot}°: 로컬 윤곽")
+        spec_k = {"name": "K", "descr": "t", "tags": "t", "th": False, "pads": [loc]}
+        text = emit_footprint(spec_k)
+        expect(text == emit_footprint(spec_k) and "(pad \"2\" smd custom" in text and "(gr_poly" in text, "custom 패드 출력")
+        model_k = parse_footprint(text)
+        expect(model_k["pads"][0]["shape"] == "custom" and len(model_k["pads"][0]["poly"]) == len(inner), "custom 패드 왕복")
+        res = check_part("K", part, model_k, L)
+        expect(not res["problems"] and res["poly"] == 1 and res["mask"] == 1 and res["poly_dev"] <= SHAPE_TOL,
+               f"{side} {rot}°: custom 패드가 일치해야 함 {res['problems']} {res['poly_dev']}")
+        for name, bad in (("면", dict(part, side="Top" if side == "Bottom" else "Bottom")),
+                          ("회전 +90", dict(part, rot=(rot + 90) % 360)), ("회전 +180", dict(part, rot=(rot + 180) % 360))):
+            res = check_part("K", bad, model_k, L)
+            expect(bool(res["problems"]), f"{side} {rot}°에서 틀린 {name}는 불일치여야 함")
+        # 윤곽이 마스크 영역과 어긋나면(예: 외곽사각형으로 대체) 불일치
+        rect_pad = dict(loc, poly=[(-2.9, -0.9), (2.9, -0.9), (2.9, 0.9), (-2.9, 0.9)])
+        res = check_part("K", part, parse_footprint(emit_footprint(dict(spec_k, pads=[rect_pad]))), L)
+        expect(any("어긋남" in pr or "덮음" in pr for pr in res["problems"]), f"{side} {rot}°: 외곽사각형 윤곽은 불일치여야 함 {res['problems']}")
 
     # 6. 서식과 읽기 왕복
     expect(fnum(-0.0) == "0" and fnum(1.5) == "1.5" and fnum(0.10160) == "0.1016", "fnum")
