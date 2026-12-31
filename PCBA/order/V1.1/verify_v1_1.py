@@ -1537,7 +1537,12 @@ def query_region(board, poly):
         x, y = mm(p0[0] + p1[0]) / 2, mm(p0[1] + p1[1]) / 2
         if point_in_polygon(x, y, poly):
             (vias if d == 3000 else pads).append((round(x, 3), round(y, 3), d, n))
-    lines.append(f"  구멍: 비아(0.3 mm) {len(vias)}개, 그 밖의 구멍 {len(pads)}개")
+    exposed = {n for side in board.mask for o in board.mask[side] for n in board.holes_in(o)}
+    opened = sum(1 for v in vias if v[3] in exposed)
+    lines.append(
+        f"  구멍: 비아(0.3 mm) {len(vias)}개(솔더마스크 개구 안 {opened}개, 덮임 {len(vias) - opened}개), "
+        f"그 밖의 구멍 {len(pads)}개"
+    )
     for x, y, d, n in sorted(vias):
         lines.append(f"    비아 {fmt(x, y)} 네트 {board.net_label([copper.uf.find(copper.hole_nodes[n])])}")
     owner = {}
@@ -1841,12 +1846,13 @@ def connectivity_section(board):
     result = board.pins[g]
     copper = board.copper[g]
     net_of = {p: n for n, v in board.nets.items() for p in v["pins"]}
-    counts = {}
-    for c in result["classes"].values():
-        counts[c] = counts.get(c, 0) + 1
     weak = [p for p in net_of if board.parts[p[0]]["part"]["footprint"] in WEAK_FOOTPRINTS]
     nonpolar = [p for p in net_of if board.parts[p[0]]["part"]["footprint"] in NONPOLAR]
     firm = [p for p in net_of if p not in weak and p not in nonpolar]
+    counts = {}
+    for p, c in result["classes"].items():
+        key = "근거 약함(일치로 세지 않음)" if c == "일치" and p in weak else c
+        counts[key] = counts.get(key, 0) + 1
     add(f"격자 {mm(g):.4f} mm. 회로도 핀 {len(net_of)}개 분류: " + ", ".join(f"{k} {v}" for k, v in sorted(counts.items())))
 
     def tally(pins):
@@ -1855,7 +1861,7 @@ def connectivity_section(board):
 
     add(f"  근거가 있는 핀-패드 대응: {tally(firm)}")
     add(f"  무극성 2핀 부품(1·2번 순서 구분 없음, 두 네트의 쌍으로 비교): {tally(nonpolar)}")
-    add(f"  근거가 약한 대응(일치로 세지 않음): {tally(weak)}")
+    add(f"  근거가 약한 대응(일치로 세지 않음): {len(weak)}개, 그중 네트가 맞는 것 {sum(1 for p in weak if result['classes'][p] == '일치')}개")
     add(f"무극성 부품 중 표의 1·2번을 바꿔 놓고 비교한 것: {' '.join(result['swapped']) or '없음'}")
     add("")
     add(f"단선(한 네트가 둘 이상의 동박 섬): {len(result['opens'])}건")
