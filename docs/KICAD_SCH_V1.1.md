@@ -38,7 +38,7 @@
 
 그 밖에 알아 둘 점:
 
-- 부품 `Footprint` 필드는 모두 `ArduinoUnoQV1.1-import-fps:<Altium 이름>`입니다. 그런데 **이 풋프린트 라이브러리(`.pretty`, `fp-lib-table`)가 레포에 없습니다.** `kicad-cli sch erc`는 78개 부품 모두에 "풋프린트 링크 문제"를 냅니다. [KiCad] 풋프린트 이름은 CPL과 같아 대조는 통과했지만, KiCad 안에서 풋프린트를 실제로 불러올 수는 없습니다. 후속 이슈로 올렸습니다.
+- 부품 `Footprint` 필드는 모두 `ArduinoUnoQV1.1-import-fps:<Altium 이름>`입니다. 그런데 이 이슈를 끝낼 때는 **이 풋프린트 라이브러리(`.pretty`, `fp-lib-table`)가 레포에 없었습니다.** `kicad-cli sch erc`는 78개 부품 모두에 "풋프린트 링크 문제"를 냈습니다. [KiCad] 풋프린트 이름은 CPL과 같아 대조는 통과했지만, KiCad 안에서 풋프린트를 실제로 불러올 수는 없었습니다. 이후 이슈 #29에서 같은 이름의 라이브러리를 만들어 링크가 풀렸습니다(ERC `footprint_link_issues` 78건 → 0건): [KICAD_FOOTPRINTS_V1.1.md](KICAD_FOOTPRINTS_V1.1.md).
 - 같은 ERC에서 `pin_not_connected` 30건 등도 나옵니다. 원본에도 연결 안 된 핀이 있고, 미연결 표시(no_connect)는 4개뿐입니다. 이 이슈의 기준(네트 대조)과는 별개이므로 따지지 않았습니다. [KiCad]
 
 ## 3. 판정 기준 (스크립트가 하는 일)
@@ -102,7 +102,7 @@
 - `kicad-cli`: **있음**, 버전 10.0.9(`/usr/bin/kicad-cli`). 설치하지 않았고 읽기 전용으로만 썼습니다. [KiCad]
 - 교차 확인(`check_sch_v1_1.py --kicad-cli`): `kicad-cli sch export netlist --format kicadsexpr`로 넷리스트를 내보내 스크립트가 만든 네트와 핀 집합을 비교합니다. **결과: 네트 63개 모두 같음(스크립트 63개, kicad-cli 63개, 같은 네트 63개).** 확인 필요 19핀의 네트도 같습니다. 이 결과는 화면에만 나오며 `sch_check_report.txt`에는 넣지 않습니다. KiCad가 없는 환경에서도 보고서가 같게 나와야 하기 때문입니다.
 - 보고서 자체는 `kicad-cli` 없이 만들어집니다. `kicad-cli`가 없거나 KiCad 10 미만인 환경에서 `--kicad-cli`를 돌리면 설치하지 않고 "교차 확인을 하지 않음"이라고만 알리며, 이때 확인 필요 19핀은 그대로 남습니다.
-- `ArduinoUnoQV1.1-import-fps` 풋프린트 라이브러리: 레포에 **없음**([2절](#2-불일치확인-필요-항목)).
+- `ArduinoUnoQV1.1-import-fps` 풋프린트 라이브러리: 이 이슈 때는 레포에 없었고, 이슈 #29에서 추가됨([KICAD_FOOTPRINTS_V1.1.md](KICAD_FOOTPRINTS_V1.1.md)).
 - KiCad 표준 풋프린트 라이브러리: `/usr/share/kicad/footprints`에 있음(패키지 `kicad-footprints` 10.0.9). 내려받지 않았습니다.
 - 부품 78개 모두 `Footprint` 필드가 비어 있지 않습니다. [파생]
 
