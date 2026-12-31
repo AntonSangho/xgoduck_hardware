@@ -255,22 +255,40 @@ def measure_pad(part, pad, table_exp, is_th, layers):
         out["mask_margin"] = DEFAULT_MASK_EXPANSION
         out["mask_spread"] = 0.0
 
-    # 페이스트
+    # 페이스트: 중심이 맞는 개구(주 개구)와, 패드 면적과 겹치지만 중심이 떨어진 개구(추가 개구)를 구분한다.
+    # 겹침은 verify의 overlaps()와 같은 기준이다. 중심 거리만 보면 한쪽에 치우친 개구를 놓친다.
     paste = None if is_th else nearest(layers.get("paste", side), x, y, TOL_POS)
     out["paste"] = paste
+    box = {"x": x, "y": y, "w": want[0], "h": want[1]}
+    extras = [o for o in layers.get("paste", side) if o is not paste and V.overlaps(box, o)]
+    out["paste_extra"] = []
     if is_th:
-        if nearest(layers.get("paste", side), x, y, TOL_POS):
+        if extras or nearest(layers.get("paste", side), x, y, TOL_POS):
             out["notes"].append("관통홀 패드인데 페이스트 개구가 있음")
         out["paste_margin"] = None
         out["paste_basis"] = "관통홀: 페이스트 없음"
-    elif paste:
-        pw, ph = (paste["w"] - cu["w"]) / 2, (paste["h"] - cu["h"]) / 2
-        out["paste_margin"] = (pw + ph) / 2
-        out["paste_spread"] = abs(pw - ph)
-        out["paste_basis"] = f"{Layers.EXT['paste'][side]} {paste['shape']} {fnum(paste['w'])}×{fnum(paste['h'])}"
     else:
-        out["paste_margin"] = None
-        out["paste_basis"] = f"{Layers.EXT['paste'][side]}에 개구 없음 → 페이스트 없음"
+        if paste:
+            pw, ph = (paste["w"] - cu["w"]) / 2, (paste["h"] - cu["h"]) / 2
+            out["paste_margin"] = (pw + ph) / 2
+            out["paste_spread"] = abs(pw - ph)
+            out["paste_basis"] = f"{Layers.EXT['paste'][side]} {paste['shape']} {fnum(paste['w'])}×{fnum(paste['h'])}"
+        else:
+            out["paste_margin"] = None
+            out["paste_basis"] = f"{Layers.EXT['paste'][side]}에 패드 중심과 맞는 개구 없음"
+        for o in sorted(extras, key=lambda o: (round(o["x"] - x, 4), round(o["y"] - y, 4))):
+            out["paste_extra"].append({"dx": o["x"] - x, "dy": o["y"] - y, "shape": o["shape"], "w": o["w"], "h": o["h"]})
+        if extras:
+            desc = ", ".join(
+                f"{o['shape']} {fnum(o['w'])}×{fnum(o['h'])} 중심이 패드 중심에서 거버 좌표로 ({round(o['x'] - x, 3) + 0.0:+.3f}, {round(o['y'] - y, 3) + 0.0:+.3f}) mm"
+                for o in extras
+            )
+            out["paste_basis"] += (
+                f" + {Layers.EXT['paste'][side]}에 패드와 겹치지만 중심이 떨어진 개구 {len(extras)}개({desc})"
+                " → 페이스트 전용 패드로 재현"
+            )
+        elif not paste:
+            out["paste_basis"] += " → 페이스트 없음"
 
     # 관통홀: 드릴과 반대면 구리
     if is_th:
@@ -314,6 +332,19 @@ def to_local(part, m, pad):
         "paste_margin": m["paste_margin"],
         "drill": None,
     }
+    # 페이스트 전용 개구: 보드 방향 오프셋을 풋프린트 로컬(0°, KiCad Y 아래쪽) 위치로 되돌린다.
+    ox, oy = V.place(part, 0.0, 0.0)
+    ex = tuple(a - b for a, b in zip(V.place(part, 1.0, 0.0), (ox, oy)))
+    ey = tuple(a - b for a, b in zip(V.place(part, 0.0, 1.0), (ox, oy)))
+    extras = []
+    for e in m.get("paste_extra", []):
+        lx = e["dx"] * ex[0] + e["dy"] * ex[1]
+        ly = e["dx"] * ey[0] + e["dy"] * ey[1]
+        ew, eh = (e["h"], e["w"]) if sw else (e["w"], e["h"])
+        extras.append(
+            {"shape": SHAPES.get(e["shape"], "rect"), "x": px + lx, "y": -(py + ly) + 0.0, "w": ew, "h": eh}
+        )
+    local["paste_extra"] = extras
     if "drill" in m:
         d, dx, dy = m["drill"]
         ex, ey = d + dx, d + dy
@@ -333,6 +364,15 @@ def same_value(a, b):
     return abs(a - b) <= CONFLICT_TOL
 
 
+def same_extras(a, b):
+    key = lambda e: (round(e["x"], 3), round(e["y"], 3))
+    a, b = sorted(a, key=key), sorted(b, key=key)
+    return len(a) == len(b) and all(
+        x["shape"] == y["shape"] and all(abs(x[k] - y[k]) <= CONFLICT_TOL for k in ("x", "y", "w", "h"))
+        for x, y in zip(a, b)
+    )
+
+
 def aggregate(fp, observations):
     """한 풋프린트의 모든 인스턴스를 패드별로 합친다. 서로 다르면 conflicts에 남긴다."""
     pads, conflicts = [], []
@@ -347,6 +387,8 @@ def aggregate(fp, observations):
             for key in ("shape", "w", "h", "mask_margin", "paste_margin", "drill"):
                 if not same_value(first[key], locs[i][key]):
                     conflicts.append((fp, first["pin"], ref, key, first[key], locs[i][key]))
+            if not same_extras(first["paste_extra"], locs[i]["paste_extra"]):
+                conflicts.append((fp, first["pin"], ref, "paste_extra", first["paste_extra"], locs[i]["paste_extra"]))
         pads.append(merged)
     return pads, conflicts
 
@@ -459,6 +501,17 @@ def emit_footprint(spec):
             s += "\t\t(remove_unused_layers no)\n"
         s += "\t)\n"
         lines.append(s)
+    # 페이스트 전용 개구: 구리·마스크 없이 페이스트 층에만 있는 번호 없는 패드
+    for p in pads:
+        for e in sorted(p.get("paste_extra", []), key=lambda e: (round(e["y"], 4), round(e["x"], 4))):
+            lines.append(
+                f'\t(pad "" smd {e["shape"]}\n'
+                f"\t\t(at {fnum(e['x'])} {fnum(e['y'])})\n"
+                f"\t\t(size {fnum(e['w'])} {fnum(e['h'])})\n"
+                '\t\t(layers "F.Paste")\n'
+                "\t\t(solder_paste_margin 0)\n"
+                "\t)\n"
+            )
     lines.append("\t(embedded_fonts no)\n)\n")
     return "".join(lines)
 
@@ -468,7 +521,7 @@ def parse_footprint(text):
     root = CS.parse_sexp(text)
     if root[0] != "footprint":
         raise CS.SexpError("not a footprint")
-    pads = []
+    pads, paste_only = [], []
     for pad in CS.kids(root, "pad"):
         at = CS.kid(pad, "at")
         size = CS.kid(pad, "size")
@@ -478,7 +531,7 @@ def parse_footprint(text):
             d = ("oval", float(drill[2]), float(drill[3])) if drill[1] == "oval" else ("round", float(drill[1]))
         smm = CS.kid(pad, "solder_mask_margin")
         spm = CS.kid(pad, "solder_paste_margin")
-        pads.append(
+        (paste_only if pad[1] == "" else pads).append(
             {
                 "pin": pad[1],
                 "type": pad[2],
@@ -498,6 +551,7 @@ def parse_footprint(text):
         "attr": CS.kid(root, "attr")[1],
         "descr": CS.kid(root, "descr")[1],
         "pads": pads,
+        "paste_only": paste_only,
     }
 
 
@@ -538,11 +592,13 @@ def check_part(ref, part, fp, layers):
     other = "Bottom" if side == "Top" else "Top"
     sw = swapped(placed_angle(part))
     used = {k: set() for k in ("cu", "mask", "paste", "other", "hole")}  # 개구 하나는 패드 하나만 쓴다
-    res = {"ref": ref, "n": len(fp["pads"]), "cu": 0, "mask": 0, "paste": 0, "drill": 0, "th": 0, "other": 0,
+    res = {"ref": ref, "n": len(fp["pads"]), "cu": 0, "mask": 0, "paste": 0, "paste_only": 0, "drill": 0, "th": 0, "other": 0,
            "pos": 0.0, "size": 0.0, "problems": [], "region_cu": 0}
+    boxes, no_paste = [], []
     for p in fp["pads"]:
         x, y = kicad_place(part, p["x"], p["y"])
         w, h = (p["h"], p["w"]) if sw else (p["w"], p["h"])
+        boxes.append({"x": x, "y": y, "w": w, "h": h})
         th = p["drill"] is not None
         tag = f"패드 {p['pin']}"
         # 구리
@@ -574,19 +630,17 @@ def check_part(ref, part, fp, layers):
             res["mask"] += 1
         else:
             res["problems"].append(f"{tag}: {Layers.EXT['mask'][side]}에 마스크 개구 {fnum(w + 2 * m)}×{fnum(h + 2 * m)}가 없음")
-        # 페이스트
+        # 페이스트: 층이 있는 패드는 바로 대조하고, 층이 없는 패드는 아래에서 겹치는 개구가 없는지 본다
         pm = p["paste_margin"]
         has_layer = any("Paste" in l for l in p["layers"])
-        po = nearest(layers.get("paste", side), x, y, TOL_POS, used=used["paste"] if has_layer else None)
         if has_layer:
+            po = nearest(layers.get("paste", side), x, y, TOL_POS, used=used["paste"])
             if po and abs(po["w"] - (w + 2 * pm)) <= TOL_SIZE and abs(po["h"] - (h + 2 * pm)) <= TOL_SIZE:
                 res["paste"] += 1
             else:
                 res["problems"].append(f"{tag}: {Layers.EXT['paste'][side]}에 페이스트 개구 {fnum(w + 2 * pm)}×{fnum(h + 2 * pm)}가 없음")
-        elif po is None:
-            res["paste"] += 1
         else:
-            res["problems"].append(f"{tag}: 풋프린트엔 페이스트가 없는데 {Layers.EXT['paste'][side]}에 개구가 있음")
+            no_paste.append((tag, {"x": x, "y": y, "w": w, "h": h}))
         # 관통홀
         if th:
             res["th"] += 1
@@ -602,6 +656,31 @@ def check_part(ref, part, fp, layers):
                 res["other"] += 1
             else:
                 res["problems"].append(f"{tag}: 반대면({Layers.EXT['cu'][other]}) 구리가 없음")
+    # 페이스트 전용 패드(번호 없음): 같은 위치·크기의 개구가 있어야 한다
+    paste_ext = Layers.EXT["paste"][side]
+    for e in fp.get("paste_only", []):
+        ex, ey = kicad_place(part, e["x"], e["y"])
+        ew, eh = (e["h"], e["w"]) if sw else (e["w"], e["h"])
+        if nearest(layers.get("paste", side), ex, ey, TOL_POS, (ew, eh), used=used["paste"]):
+            res["paste_only"] += 1
+        else:
+            res["problems"].append(f"페이스트 전용 패드: {paste_ext}에 개구 {fnum(ew)}×{fnum(eh)}가 ({ex:.3f}, {ey:.3f}) 근처에 없음")
+    # 어떤 패드의 개구로도 대응되지 않았는데 패드 면적과 겹치는 페이스트 개구는 불일치
+    stray = {}
+    for o in layers.get("paste", side):
+        if id(o) in used["paste"]:
+            continue
+        for box in boxes:
+            if V.overlaps(box, o):
+                stray[id(o)] = o
+    for o in stray.values():
+        res["problems"].append(
+            f"{paste_ext}의 개구 {o['shape']} {fnum(o['w'])}×{fnum(o['h'])} ({o['x']:.3f}, {o['y']:.3f})가 "
+            "패드와 겹치는데 풋프린트의 어느 페이스트 개구와도 대응하지 않음"
+        )
+    for tag, box in no_paste:
+        if not any(V.overlaps(box, o) for o in stray.values()):
+            res["paste"] += 1
     return res
 
 
@@ -656,7 +735,7 @@ def build_library(layers, cpl, sch_parts):
             "tags": f"ArduinoUnoQV1.1 import {TODO if is_weak else ''}".strip(),
             "th": fp in V.THROUGH_HOLE,
             "pads": [
-                {k: p[k] for k in ("pin", "x", "y", "shape", "w", "h", "mask_margin", "paste_margin", "drill")}
+                {k: p[k] for k in ("pin", "x", "y", "shape", "w", "h", "mask_margin", "paste_margin", "drill", "paste_extra")}
                 for p in pads
             ],
         }
@@ -730,6 +809,10 @@ def build_report(specs, conflicts, instances, measured, results, cpl, sch_parts)
       f" (그중 구리가 묻혀 영역 덮임으로 확인한 것 {sum(r['region_cu'] for r in results)})")
     w(f"  패드 마스크 개구 일치 {sum(r['mask'] for r in results)}/{pads_total}")
     w(f"  패드 페이스트 일치 {sum(r['paste'] for r in results)}/{pads_total}")
+    extra_fp = {fp: sum(len(p["paste_extra"]) for p in measured[fp]) for fp in measured}
+    extra_total = sum(extra_fp[cpl[r["ref"]]["footprint"]] for r in results)
+    w(f"  페이스트 전용 패드(번호 없음, 패드 중심과 떨어진 원본 개구) 일치 {sum(r['paste_only'] for r in results)}/{extra_total}"
+      f" (풋프린트 기준 {sum(extra_fp.values())}개)")
     th_total = sum(r["th"] for r in results)
     w(f"  관통홀 패드 드릴 일치 {sum(r['drill'] for r in results)}/{th_total}, 반대면 구리 {sum(r['other'] for r in results)}/{th_total}")
     w(f"  구리 크기를 추정한 풋프린트 패드(마스크 − 여유): {est}개 (풋프린트 기준)")
@@ -743,6 +826,8 @@ def build_report(specs, conflicts, instances, measured, results, cpl, sch_parts)
     w(f"  구리: 부품이 놓인 면의 구리 층에 같은 모양·크기(±{TOL_SIZE})의 플래시가 중심 ±{TOL_POS} mm 안에 있다.")
     w("  구리가 풀에 묻힌 패드는 같은 위치의 구리 영역이 추정한 사각형의 95% 이상을 덮는다.")
     w(f"  마스크·페이스트: 구리 크기 + 2×여유와 같은 크기(±{TOL_SIZE})의 개구가 ±{TOL_POS} mm 안에 있다.")
+    w("  페이스트 층 개구가 패드 면적과 겹치는데(verify의 overlaps와 같은 기준) 풋프린트의 어떤 페이스트 개구와도 대응하지 않으면 불일치.")
+    w("  패드 중심과 떨어진 개구는 번호 없는 페이스트 전용 패드(F.Paste만)로 재현하고, 그 위치·크기도 거버와 대조한다.")
     w("  관통홀: 도금 드릴(지름·슬롯 길이 ±0.02 mm)과 반대면 구리 플래시가 있다.")
     w(f"  {TODO}: 기하는 맞지만 핀 번호 대응 근거가 약한 풋프린트(CN2, Q3).")
     w("")
@@ -759,6 +844,9 @@ def build_report(specs, conflicts, instances, measured, results, cpl, sch_parts)
             w(pad_line(p))
             w(f"        구리: {p['basis']}")
             w(f"        마스크: {p['mask_basis']} / 페이스트: {p['paste_basis']}")
+            for e in p["paste_extra"]:
+                w(f"        페이스트 전용 패드(번호 없음, F.Paste만): {e['shape']} {fnum(e['w'])}×{fnum(e['h'])} "
+                  f"위치 ({fnum(e['x'])}, {fnum(e['y'])})")
             if p["cu_other"]:
                 o = p["cu_other"]
                 w(f"        반대면 구리: {o[0]} {fnum(o[1])}×{fnum(o[2])}")
@@ -900,7 +988,7 @@ def kicad_pcb_text(texts, cpl):
             f"\t\t(at {fnum(X, 6)} {fnum(Yk, 6)} {a})\n"
             f"\t\t(attr {model['attr']})\n"
         )
-        for i, p in enumerate(model["pads"]):
+        for i, p in enumerate(model["pads"] + model["paste_only"]):
             lay = [flip.get(l, l) if bottom else l for l in p["layers"]]
             ly = -p["y"] if bottom else p["y"]
             kind = "thru_hole" if p["drill"] else "smd"
@@ -1225,6 +1313,45 @@ def self_test():
     )
     res = check_part("T1", part, parse_footprint(emit_footprint(stacked)), L1)
     expect(len(res["problems"]) >= 3, f"겹친 패드는 불일치여야 함: {res['problems']}")
+
+    # 5c. 패드 중심에서 떨어진 페이스트 개구(Q3 탭 같은 경우): 중심 거리만 보면 놓친다
+    for side, rot in (("Bottom", 180), ("Top", 90)):
+        part = {"x": 100000, "y": 100000, "side": side, "rot": rot}
+        tab = ("2", 0.0, 0.0, 5.0, 2.0)
+        ex, ey = V.place(part, 0.8, 0.0)  # 탭 안쪽, 중심에서 0.8 mm 떨어진 작은 개구
+        cx, cy = V.place(part, 0.0, 0.0)
+        tw, th_ = (2.0, 5.0) if swapped(rot) else (5.0, 2.0)
+        L = _layers(
+            mask=({10: f"R,{tw}X{th_}"}, [(10, cx, cy)]),
+            paste=({10: "C,0.38"}, [(10, ex, ey)]),
+            side=side,
+        )
+        L.open[Layers.EXT["cu"][side]] = []
+        L.open[Layers.EXT["mask"][side]] = [
+            {"x": cx, "y": cy, "w": tw, "h": th_, "shape": "R", "obj": None}
+        ]
+        m = measure_pad(part, tab, [], False, L)
+        expect(m["paste"] is None and len(m["paste_extra"]) == 1, f"{side} {rot}°: 떨어진 페이스트 개구를 추가 개구로 읽어야 함 {m['paste_extra']}")
+        expect(m["paste_margin"] is None and "페이스트 전용" in m["paste_basis"], f"근거 문구: {m['paste_basis']}")
+        loc = to_local(part, m, tab)
+        expect(len(loc["paste_extra"]) == 1 and loc["paste_extra"][0]["shape"] == "circle", f"로컬 변환: {loc['paste_extra']}")
+        spec_q = {"name": "Q", "descr": "t", "tags": "t", "th": False, "pads": [loc]}
+        text = emit_footprint(spec_q)
+        expect('(pad "" smd circle' in text and '(layers "F.Paste")' in text, "페이스트 전용 패드가 출력되어야 함")
+        model_q = parse_footprint(text)
+        expect(len(model_q["pads"]) == 1 and len(model_q["paste_only"]) == 1, "읽을 때 번호 없는 패드는 따로 둔다")
+        L.open[Layers.EXT["cu"][side]] = [
+            {"x": cx, "y": cy, "w": tw - 0.2, "h": th_ - 0.2, "shape": "R", "obj": None}
+        ]
+        L.open[Layers.EXT["mask"][side]] = [
+            {"x": cx, "y": cy, "w": tw, "h": th_, "shape": "R", "obj": None}
+        ]
+        res = check_part("Q", part, model_q, L)
+        expect(not res["problems"] and res["paste_only"] == 1 and res["paste"] == 1, f"{side} {rot}°: 페이스트 전용 패드가 일치해야 함 {res['problems']}")
+        # 페이스트 전용 패드를 빼면(= 이전 동작) 겹치는 개구가 대응 없이 남아 불일치
+        bare = dict(model_q, paste_only=[])
+        res = check_part("Q", part, bare, L)
+        expect(any("대응하지 않음" in pr for pr in res["problems"]) and res["paste"] == 0, f"{side} {rot}°: 빠진 페이스트 개구는 불일치여야 함 {res['problems']}")
 
     # 6. 서식과 읽기 왕복
     expect(fnum(-0.0) == "0" and fnum(1.5) == "1.5" and fnum(0.10160) == "0.1016", "fnum")

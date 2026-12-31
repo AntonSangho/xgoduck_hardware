@@ -56,5 +56,11 @@
 		(solder_mask_margin 0.1016)
 		(solder_paste_margin 0)
 	)
+	(pad "" smd circle
+		(at 1.3562 -0.0001)
+		(size 0.38 0.38)
+		(layers "F.Paste")
+		(solder_paste_margin 0)
+	)
 	(embedded_fonts no)
 )
