@@ -24,7 +24,7 @@ kicad-cli의 거버·드릴·배치·DRC 결과는 `make_pcb_v1_1.py --kicad-cli
   112e2b851935aa66dde5c22a833fa3dfd7c2adaaa29097a2591685b3229857a5  PCBA/order/V1.1/verify_v1_1.py
   9d14d11e71871ed335bdc0280269016e83117d298763c65fe9a25dce4218862a  PCBA/kicad/V1.1/make_footprints_v1_1.py
   17da321edcad2802f5536a8839ee4dab77837267fff6a9005cd1de0ea148ceec  PCBA/kicad/V1.1/check_sch_v1_1.py
-  c730b75f7f71fcd580d31f888995790ff5f2721b2f20357054daa1492343c810  PCBA/kicad/V1.1/route_v1_1.py
+  f860044da0e1e3a8d8fee42128cfb14af432e70091d8ceecd790a8e077e65f31  PCBA/kicad/V1.1/route_v1_1.py
   790a68ce96b0e24203b644d396c45292f0c9fbf8a7ab246c5d89d7176a85a63a  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/C0603.kicad_mod
   0144741bcb53f21bf01949f2980e748e9930f7e2c417cb702d040d891936c18a  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/C0805.kicad_mod
   80d839e44e1fec27e04134df338d350a1fe59a4db4ae7f10d5e1beec0ea0bb7c  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/CAP-SMD_BD6.3-L6.6-W6.6-LS7.4-FD.kicad_mod
@@ -66,7 +66,41 @@ kicad-cli의 거버·드릴·배치·DRC 결과는 `make_pcb_v1_1.py --kicad-cli
   제외한 도형(.GM1/.GM): Ø3.2 원 3개, Ø1.8 원 1개(구멍으로 따로 둠), 부품 표시 사각형 2개
 
 4. 부품 배치와 패드 대조 (부품 78개, 원본 거버 기준 위치 0.1 mm, 크기 0.15 mm)
-  CPL 위치·면·방향이 다른 부품: 0개
+  CPL 위치·면·방향이 다른 부품: 0개 (방향은 규칙 방향, 아래 180° 더한 부품만 +180°를 허용)
+  CPL 규칙 방향에 180°를 더해 놓은 무극성 2핀 부품 30개 (이슈 #41, 동박이 정한 1·2번 순서에 맞춤; 극성 부품은 돌리지 않음):
+    참조   면      CPL 회전  KiCad 방향  풋프린트
+    C1     Bottom       180         180  C0603
+    C2     Bottom       180         180  C0603
+    C3     Bottom         0           0  C0603
+    C8     Bottom         0           0  C0603
+    C9     Bottom       180         180  C0603
+    C10    Bottom       180         180  C0603
+    C11    Bottom         0           0  C0603
+    C12    Bottom       270         -90  C0805
+    C13    Bottom        90          90  C0603
+    C14    Bottom         0           0  C0603
+    C15    Bottom         0           0  C0603
+    C16    Bottom       180         180  C0603
+    C17    Bottom         0           0  C0805
+    C18    Bottom        90          90  C0603
+    C19    Bottom        90          90  C0603
+    F1     Bottom       180         180  F2920
+    F2     Bottom       180         180  F2920
+    F3     Bottom       180         180  F2920
+    L1     Bottom        90          90  IND-SMD_L7.8-W7.0-A
+    R5     Bottom       270         -90  R0603
+    R6     Bottom        90          90  R0603
+    R7     Bottom        90          90  R0603
+    R8     Bottom        90          90  R0603
+    R9     Bottom         0           0  R0603
+    R10    Bottom         0           0  R0603
+    R11    Bottom       270         -90  R0603
+    R12    Bottom         0           0  R0603
+    R15    Bottom        90          90  R1206
+    R16    Bottom         0           0  R0603
+    R17    Bottom       270         -90  R0603
+  180° 대칭 검사(풋프린트 6종: C0603, C0805, F2920, IND-SMD_L7.8-W7.0-A, R0603, R1206; 패드 모양·크기·층·마스크/페이스트 여유가 원점 대칭, 코트야드 대칭): 180° 대칭 아님: 없음
+  돌린 부품 30/30개의 패드 절대 위치·크기·모양·층·마스크/페이스트 여유가 돌리지 않은 배치와 같음(1·2번 번호만 서로 바뀐 부품 30개)
   패드 221개: 구리 일치 221, 마스크 일치 221, 페이스트 일치 168 (층이 있는 패드), 관통홀 52개 중 드릴 일치 52, 반대면 구리 일치 52, 페이스트 전용 패드 일치 1, custom 윤곽 마스크 일치 1
   구리 플래시와의 최대 위치차 0.0254 mm, 최대 크기차 0.0000 mm
   불일치 0건
@@ -174,5 +208,6 @@ kicad-cli의 거버·드릴·배치·DRC 결과는 `make_pcb_v1_1.py --kicad-cli
   - Q3 탭(2번)의 구리 윤곽은 마스크 개구에서 추정한 값이다(원본 구리가 구리 풀에 묻혀 있음).
   - 유전체 두께 분할(프리프레그 0.2 / 코어 1.075 / 프리프레그 0.2 mm)은 가정이다. 생산공정 문서는 4층·1.6 mm·외층 1 oz·내층 0.5 oz만 정한다. 구리 두께는 1 oz≈0.035, 0.5 oz≈0.0175 mm로 가정했다.
   - 원본 보드의 비아(Ø0.3 드릴 241개)와 배선은 이슈 #36에서 옮겼다. 배선 점검은 routing_check_report.txt.
+  - 무극성 2핀 부품 30개는 KiCad 방향이 CPL 규칙 방향보다 180° 더 돌아 있다(1·2번 순서만 동박에 맞춘 것, 패드 위치·동박·마스크·페이스트는 그대로). CPL 대비 회전 관계를 쓰는 배치 파일에는 이 30개의 회전이 180° 다르다(docs/KICAD_PCB_V1.1.md).
   - 고정 구멍과 DC1 위치 결정 구멍은 라이브러리에 없는 보드 전용 풋프린트이며, DRC가 라이브러리 경고를 낼 수 있다.
   - 실제 제작·업로드·주문은 하지 않았다. 보드는 측정한 적이 없는 원본 파일에서 만든 파생 데이터다.
