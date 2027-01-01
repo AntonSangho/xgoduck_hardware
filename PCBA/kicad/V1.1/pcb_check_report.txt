@@ -1,10 +1,12 @@
-ArduinoUnoQV1.1.kicad_pcb 점검 보고서 (이슈 #34, make_pcb_v1_1.py가 만듦)
+ArduinoUnoQV1.1.kicad_pcb 점검 보고서 (이슈 #34 배치·#36 배선, make_pcb_v1_1.py가 만듦)
 
 이 보고서는 생성한 .kicad_pcb를 다시 읽어 원본 거버·드릴·CPL, 회로도 네트리스트 스냅샷과 맞대 본 결과다. KiCad 도구는 쓰지 않았다.
 kicad-cli의 거버·드릴·배치·DRC 결과는 `make_pcb_v1_1.py --kicad-cli`로 따로 본다(docs/KICAD_PCB_V1.1.md).
 
 1. 입력 SHA-256
   d213eb5742a7e40ec7f58ac9f373bcb5462efe6d3c1a9b28e53b235723ac92f6  PCBA/ProductionDocuments/GeberFile/ArduinoUnoQV1.1.GTL
+  72007bfe0d21b6e7f7e1dc20973d4fdbf3f5ab18ff507771ec0a1059a11414bf  PCBA/ProductionDocuments/GeberFile/ArduinoUnoQV1.1.G1
+  2cc421363648688ffbb983ba9366c3df30583f5e2b1bbc5fd38d87393e72961e  PCBA/ProductionDocuments/GeberFile/ArduinoUnoQV1.1.G2
   910db908e6e31244ee8561336b9dfb03ce2bfc0864f69c2a56f45b57f33e1899  PCBA/ProductionDocuments/GeberFile/ArduinoUnoQV1.1.GBL
   dcc18b68df58d769df8a828f4eec65b4cb7eec9d6e79068489b8190dc3b915fe  PCBA/ProductionDocuments/GeberFile/ArduinoUnoQV1.1.GTS
   3f8467281793623d2677f6df5bebc4ef8a8d444a38c5a4fac1052a5b69cd05b8  PCBA/ProductionDocuments/GeberFile/ArduinoUnoQV1.1.GBS
@@ -22,6 +24,7 @@ kicad-cli의 거버·드릴·배치·DRC 결과는 `make_pcb_v1_1.py --kicad-cli
   112e2b851935aa66dde5c22a833fa3dfd7c2adaaa29097a2591685b3229857a5  PCBA/order/V1.1/verify_v1_1.py
   9d14d11e71871ed335bdc0280269016e83117d298763c65fe9a25dce4218862a  PCBA/kicad/V1.1/make_footprints_v1_1.py
   17da321edcad2802f5536a8839ee4dab77837267fff6a9005cd1de0ea148ceec  PCBA/kicad/V1.1/check_sch_v1_1.py
+  c730b75f7f71fcd580d31f888995790ff5f2721b2f20357054daa1492343c810  PCBA/kicad/V1.1/route_v1_1.py
   790a68ce96b0e24203b644d396c45292f0c9fbf8a7ab246c5d89d7176a85a63a  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/C0603.kicad_mod
   0144741bcb53f21bf01949f2980e748e9930f7e2c417cb702d040d891936c18a  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/C0805.kicad_mod
   80d839e44e1fec27e04134df338d350a1fe59a4db4ae7f10d5e1beec0ea0bb7c  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/CAP-SMD_BD6.3-L6.6-W6.6-LS7.4-FD.kicad_mod
@@ -52,7 +55,7 @@ kicad-cli의 거버·드릴·배치·DRC 결과는 `make_pcb_v1_1.py --kicad-cli
   파일 형식 버전 20260206, 보드 두께 1.6 mm, 구리층 4개 (F.Cu, In1.Cu, In2.Cu, B.Cu)
   적층(mm): F.Mask 0.01, F.Cu 0.035, dielectric 1 0.2, In1.Cu 0.0175, dielectric 2 1.075, In2.Cu 0.0175, dielectric 3 0.2, B.Cu 0.035, B.Mask 0.01; 합 1.6000
   원점: 거버 (0, 0) = KiCad (100, 150) mm, aux_axis_origin (100.0, 150.0), grid_origin (100.0, 150.0), 플롯 useauxorigin yes
-  배선 0개, 비아 0개, 존 0개
+  배선 232개, 비아 241개, 존 46개
 
 3. 외곽선과 창 (Edge.Cuts)
   바깥 윤곽: 선 9개 + 호 30개, 경계 상자 X 0.0000~68.5822, Y -0.0281~53.3151
@@ -149,7 +152,7 @@ kicad-cli의 거버·드릴·배치·DRC 결과는 `make_pcb_v1_1.py --kicad-cli
   U3    패드  9  구리  9/9  마스크  9  관통  0 드릴  0 반대면  0  최대 위치차 0.0005 크기차 0.0000
 
 5. 구멍
-  원본 도금 드릴 296개: 부품·고정 구멍 55개, 지름 0.3 mm 배선용 비아 241개(배선은 이 이슈의 범위 밖이라 보드에 넣지 않음)
+  원본 도금 드릴 296개: 부품·고정 구멍 55개, 지름 0.3 mm 배선용 비아 241개(비아는 route_v1_1.py가 넣음: routing_check_report.txt 5절)
   보드: 부품 관통홀 52개 + 고정 구멍 3개 = 55개, 비도금 1개
   보드의 도금 구멍 55/55개가 원본 드릴과 위치·지름이 맞음; 원본 쪽 짝 없는 구멍 0개
   고정 구멍: [(15.24, 50.77), (66.01, 7.59), (66.04, 35.56)] (Ø3, Ø3, Ø3)
@@ -170,6 +173,6 @@ kicad-cli의 거버·드릴·배치·DRC 결과는 `make_pcb_v1_1.py --kicad-cli
   - CN2(CONN-SMD_B2B-PH-SM4-TB-LF-SN)와 Q3(SOT-89-3_L4.5-W2.5-P1.50-LS4.2-BR)는 패드 위치는 거버와 맞지만 핀 번호 대응의 근거가 약하다(docs/KICAD_FOOTPRINTS_V1.1.md).
   - Q3 탭(2번)의 구리 윤곽은 마스크 개구에서 추정한 값이다(원본 구리가 구리 풀에 묻혀 있음).
   - 유전체 두께 분할(프리프레그 0.2 / 코어 1.075 / 프리프레그 0.2 mm)은 가정이다. 생산공정 문서는 4층·1.6 mm·외층 1 oz·내층 0.5 oz만 정한다. 구리 두께는 1 oz≈0.035, 0.5 oz≈0.0175 mm로 가정했다.
-  - 원본 보드의 비아(Ø0.3 드릴)는 배선과 함께 다음 이슈에서 다룬다. 이 보드에는 넣지 않았다.
+  - 원본 보드의 비아(Ø0.3 드릴 241개)와 배선은 이슈 #36에서 옮겼다. 배선 점검은 routing_check_report.txt.
   - 고정 구멍과 DC1 위치 결정 구멍은 라이브러리에 없는 보드 전용 풋프린트이며, DRC가 라이브러리 경고를 낼 수 있다.
   - 실제 제작·업로드·주문은 하지 않았다. 보드는 측정한 적이 없는 원본 파일에서 만든 파생 데이터다.
