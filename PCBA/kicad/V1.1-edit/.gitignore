@@ -1,0 +1,7 @@
+# KiCad가 폴더를 열 때 만드는 세션 파일
+*.kicad_prl
+*-backups/
+fp-info-cache
+*.lck
+\#auto_saved_files\#
+_autosave-*

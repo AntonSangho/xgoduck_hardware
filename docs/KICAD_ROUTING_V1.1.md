@@ -1,6 +1,6 @@
 # 확장보드 V1.1 KiCad PCB: 원본 배선 옮기기 (트랙·비아·동박 면)
 
-[프로젝트](../readme.md) · [PCBA 폴더](../PCBA/README.md) · [KiCad PCB(배치·네트)](KICAD_PCB_V1.1.md) · [풋프린트 라이브러리](KICAD_FOOTPRINTS_V1.1.md) · [파일 검증 결과](PCBA_VERIFY_V1.1.md) · 이슈 #36 · #41 · #38
+[프로젝트](../readme.md) · [PCBA 폴더](../PCBA/README.md) · [KiCad PCB(배치·네트)](KICAD_PCB_V1.1.md) · [풋프린트 라이브러리](KICAD_FOOTPRINTS_V1.1.md) · [파일 검증 결과](PCBA_VERIFY_V1.1.md) · [편집용 버전(`V1.1-edit`)](KICAD_EDIT_V1.1.md) · 이슈 #36 · #41 · #38
 
 이슈 #34에서 만든 [`ArduinoUnoQV1.1.kicad_pcb`](../PCBA/kicad/V1.1/ArduinoUnoQV1.1.kicad_pcb)에 원본 V1.1의 **배선을 그대로** 옮겼습니다: 거버의 선은 트랙으로, Ø0.3 드릴 구멍은 비아로, 채움(G36)은 존으로. 원본 기준본이며 **배선을 개선하지 않았습니다**(커패시터 추가, U3 아래 비아 등은 다음 버전). 공개된 파일에서 만든 파생 데이터이며, **보드를 만들거나 측정한 적은 없습니다.** 업체에 업로드·견적·주문하지 않았습니다.
 
