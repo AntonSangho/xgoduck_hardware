@@ -1088,8 +1088,10 @@ def build_report(rt, model, rb, diff, inputs, snap, cpl, grid_note=""):
         w("    단락: " + " | ".join(f"{n_}: " + " ".join(f"{r}.{p}" for r, p in pins) for n_, pins in nt.shorts[key].items()))
         problems.append("단락: " + ",".join(nt.shorts[key]))
     w(f"  동박이 정한 1·2번 순서가 보드 패드의 네트와 반대인 무극성 2핀 부품 {len(nt.swapped)}개(무극성 {len(rt['nonpolar'])}개 중): " + (" ".join(nt.swapped) or "없음"))
-    w("    (무극성 부품은 1·2번에 전기적 의미가 없어 verify_v1_1과 같은 규칙으로 동박이 정하는 쪽을 따라 네트를 정했다.")
-    w("     보드 패드의 네트는 #34 그대로라 이 부품들의 패드와 이어진 동박의 네트가 서로 다르다. 아래 목록이 그 결과다. 고치지 않았다.)")
+    w("    (무극성 부품은 1·2번에 전기적 의미가 없어 verify_v1_1과 같은 규칙으로 동박이 정하는 쪽을 따라 네트를 정한다.")
+    w("     이슈 #41에서 이 부품들을 CPL 규칙 방향보다 180° 더 돌려 놓아 패드의 1·2번이 동박 순서와 같아졌다. 이 목록과 아래 패드 목록은 0이어야 한다.)")
+    if nt.swapped:
+        problems.append("1·2번 순서가 동박과 반대인 무극성 2핀 부품이 있음: " + " ".join(nt.swapped))
     conflicts = []
     for (ref, pin, x, y), roots in sorted(nt.pad_roots.items(), key=lambda kv: (V.natural_key(kv[0][0]), kv[0][1], kv[0][2], kv[0][3])):
         pad_net = next((p["net"] for f in model["footprints"] if f["ref"] == ref for p in f["pads"] if p["pin"] == pin and round(p["x"], 4) == x and round(p["y"], 4) == y), None)
@@ -1099,8 +1101,8 @@ def build_report(rt, model, rb, diff, inputs, snap, cpl, grid_note=""):
     w(f"  보드 패드의 네트와 이어진 동박의 네트가 다른 패드 {len(conflicts)}개:")
     for ref, pin, pn, cn in conflicts:
         w(f"    {ref}.{pin}: 패드 {pn}, 동박 {','.join(cn) or '-'}")
-    if conflicts and not set(c[0] for c in conflicts) <= set(nt.swapped):
-        problems.append("무극성 부품의 1·2번 바뀜으로 설명되지 않는 패드-동박 네트 불일치가 있음: " + ", ".join(sorted({c[0] for c in conflicts} - set(nt.swapped))))
+    if conflicts:
+        problems.append("보드 패드의 네트와 이어진 동박의 네트가 다른 패드가 있음: " + ", ".join(f"{c[0]}.{c[1]}" for c in conflicts))
     stat = {}
     for kind, lst, label in (("t", rt["tracks"], "트랙"), ("v", rt["vias"], "비아"), ("z", rt["islands"], "존")):
         c = {"net": 0, "none": 0, "short": 0}
@@ -1161,7 +1163,7 @@ def build_report(rt, model, rb, diff, inputs, snap, cpl, grid_note=""):
     w("")
     w("8. 확인 필요")
     w("  - 존의 여유·열 간격·최소 폭은 거버에서 추정한 값이다. 원본 Altium 규칙 파일(.RUL)은 없다.")
-    w("  - 무극성 2핀 부품의 1·2번: 보드 패드의 네트(#34)는 그대로 두었다. 위 목록의 부품은 패드 번호↔네트를 바꿔야 DRC의 미연결·단락이 없어진다(`--kicad-cli`의 (e) 실험. 후속 이슈).")
+    w("  - 무극성 2핀 부품 30개의 1·2번: 이슈 #41에서 CPL 규칙 방향에 180°를 더해 풋프린트를 돌려 놓았다. 패드 위치·동박·마스크·페이스트와 회로도 핀 번호·패드 네트는 그대로이고 패드 번호만 동박 순서와 같아졌다(docs/KICAD_ROUTING_V1.1.md 7절). 위 4절의 바뀐 부품·패드 불일치가 0이어야 한다.")
     w("  - KiCad가 존을 다시 채우면 모양이 바뀐다(docs/KICAD_ROUTING_V1.1.md). 이 파일은 원본 채움을 그대로 저장한다.")
     w("  - 실제 제작·업로드·주문은 하지 않았다. 보드는 측정한 적이 없는 원본 파일에서 만든 파생 데이터다.")
     return "\n".join(L) + "\n", problems

@@ -401,11 +401,11 @@
 	(footprint "ArduinoUnoQV1.1-import-fps:C0603"
 		(layer "B.Cu")
 		(uuid "190c54b6-3025-5cd3-b6d5-9238589ff6cd")
-		(at 128.5608 136.3602)
+		(at 128.5608 136.3602 180)
 		(descr "ArduinoUnoQV1.1 V1.1 확장보드 원본 거버에서 재구성한 풋프린트 C0603. 원점=CPL 중심, 0°=CPL 회전 0. 구리는 .GTL/.GBL, 마스크·페이스트는 패드별 여유값. 실크 도면은 복사하지 않음. 부품 17개(C1 C2 C3 C4 C5 C6 C7 C8 C9 C10 C11 C13 C14 C15 C16 C18 C19).")
 		(tags "ArduinoUnoQV1.1 import")
 		(property "Reference" "C1"
-			(at 0 1.7 0)
+			(at 0 -1.7 0)
 			(layer "B.SilkS")
 			(uuid "17022835-d46a-50ec-8eb9-008bc5c63de4")
 			(effects
@@ -417,7 +417,7 @@
 			)
 		)
 		(property "Value" "1uf/25V"
-			(at 0 -1.7 0)
+			(at 0 1.7 0)
 			(layer "B.Fab")
 			(uuid "52e9e5e7-f990-5602-99d7-240d90242cf5")
 			(effects
@@ -553,7 +553,7 @@
 			(uuid "31d9ab83-78fd-5080-bcfb-a20e8bddf0a8")
 		)
 		(pad "1" smd rect
-			(at -0.7 0)
+			(at -0.7 0 180)
 			(size 0.8 0.9)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "Power")
@@ -564,7 +564,7 @@
 			(uuid "d38d9196-1068-53e2-995c-a4ba8cf0a5ea")
 		)
 		(pad "2" smd rect
-			(at 0.7 0)
+			(at 0.7 0 180)
 			(size 0.8 0.9)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "GND")
@@ -579,11 +579,11 @@
 	(footprint "ArduinoUnoQV1.1-import-fps:C0603"
 		(layer "B.Cu")
 		(uuid "9663509a-6134-5b84-afab-23e6cf419edc")
-		(at 128.5608 134.5568)
+		(at 128.5608 134.5568 180)
 		(descr "ArduinoUnoQV1.1 V1.1 확장보드 원본 거버에서 재구성한 풋프린트 C0603. 원점=CPL 중심, 0°=CPL 회전 0. 구리는 .GTL/.GBL, 마스크·페이스트는 패드별 여유값. 실크 도면은 복사하지 않음. 부품 17개(C1 C2 C3 C4 C5 C6 C7 C8 C9 C10 C11 C13 C14 C15 C16 C18 C19).")
 		(tags "ArduinoUnoQV1.1 import")
 		(property "Reference" "C2"
-			(at 0 1.7 0)
+			(at 0 -1.7 0)
 			(layer "B.SilkS")
 			(uuid "c8c8858e-8dbf-5712-bfaa-ffb2ca4c9ba5")
 			(effects
@@ -595,7 +595,7 @@
 			)
 		)
 		(property "Value" "100nf/25V"
-			(at 0 -1.7 0)
+			(at 0 1.7 0)
 			(layer "B.Fab")
 			(uuid "2212c8aa-aea8-519d-b15f-432f701218a9")
 			(effects
@@ -731,7 +731,7 @@
 			(uuid "e53d2abe-a194-5255-8aa9-4e81b4aebe30")
 		)
 		(pad "1" smd rect
-			(at -0.7 0)
+			(at -0.7 0 180)
 			(size 0.8 0.9)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "Power")
@@ -742,7 +742,7 @@
 			(uuid "cd6d0344-7c6f-51e2-8904-c8eb12ab474c")
 		)
 		(pad "2" smd rect
-			(at 0.7 0)
+			(at 0.7 0 180)
 			(size 0.8 0.9)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "GND")
@@ -757,11 +757,11 @@
 	(footprint "ArduinoUnoQV1.1-import-fps:C0603"
 		(layer "B.Cu")
 		(uuid "83e98cb6-d55e-545a-8716-fcb7292dc082")
-		(at 128.1798 143.523 180)
+		(at 128.1798 143.523)
 		(descr "ArduinoUnoQV1.1 V1.1 확장보드 원본 거버에서 재구성한 풋프린트 C0603. 원점=CPL 중심, 0°=CPL 회전 0. 구리는 .GTL/.GBL, 마스크·페이스트는 패드별 여유값. 실크 도면은 복사하지 않음. 부품 17개(C1 C2 C3 C4 C5 C6 C7 C8 C9 C10 C11 C13 C14 C15 C16 C18 C19).")
 		(tags "ArduinoUnoQV1.1 import")
 		(property "Reference" "C3"
-			(at 0 1.7 180)
+			(at 0 -1.7 180)
 			(layer "B.SilkS")
 			(uuid "b6681aa3-0f57-57de-9a26-f223dcc46bb0")
 			(effects
@@ -773,7 +773,7 @@
 			)
 		)
 		(property "Value" "220nf/25V"
-			(at 0 -1.7 180)
+			(at 0 1.7 180)
 			(layer "B.Fab")
 			(uuid "d162d47d-49a9-5ac4-ae87-77a8979a2580")
 			(effects
@@ -909,7 +909,7 @@
 			(uuid "09d95ccc-2447-5e66-a91a-91d65b156d72")
 		)
 		(pad "1" smd rect
-			(at -0.7 0 180)
+			(at -0.7 0)
 			(size 0.8 0.9)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "Net-(U2-VCAP)")
@@ -920,7 +920,7 @@
 			(uuid "7e40a0f3-1497-5d59-8104-78c1f3110a7b")
 		)
 		(pad "2" smd rect
-			(at 0.7 0 180)
+			(at 0.7 0)
 			(size 0.8 0.9)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "Power")
@@ -1603,11 +1603,11 @@
 	(footprint "ArduinoUnoQV1.1-import-fps:C0603"
 		(layer "B.Cu")
 		(uuid "4503fcce-915b-5185-be90-e1efc936d238")
-		(at 130.9992 116.8276 180)
+		(at 130.9992 116.8276)
 		(descr "ArduinoUnoQV1.1 V1.1 확장보드 원본 거버에서 재구성한 풋프린트 C0603. 원점=CPL 중심, 0°=CPL 회전 0. 구리는 .GTL/.GBL, 마스크·페이스트는 패드별 여유값. 실크 도면은 복사하지 않음. 부품 17개(C1 C2 C3 C4 C5 C6 C7 C8 C9 C10 C11 C13 C14 C15 C16 C18 C19).")
 		(tags "ArduinoUnoQV1.1 import")
 		(property "Reference" "C8"
-			(at 0 1.7 180)
+			(at 0 -1.7 180)
 			(layer "B.SilkS")
 			(uuid "18cc51b6-2654-53c4-b246-cd4432e1c66e")
 			(effects
@@ -1619,7 +1619,7 @@
 			)
 		)
 		(property "Value" "100nf/25V"
-			(at 0 -1.7 180)
+			(at 0 1.7 180)
 			(layer "B.Fab")
 			(uuid "936be419-44c1-5976-a6f5-364e76080957")
 			(effects
@@ -1755,7 +1755,7 @@
 			(uuid "8ec22bdb-0ba5-54e9-858e-4b6f91b5d3fc")
 		)
 		(pad "1" smd rect
-			(at -0.7 0 180)
+			(at -0.7 0)
 			(size 0.8 0.9)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "Net-(U3-BST)")
@@ -1766,7 +1766,7 @@
 			(uuid "a973f0ee-e85a-5f05-b271-fa8ac25688d2")
 		)
 		(pad "2" smd rect
-			(at 0.7 0 180)
+			(at 0.7 0)
 			(size 0.8 0.9)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "Net-(U3-SW)")
@@ -1781,11 +1781,11 @@
 	(footprint "ArduinoUnoQV1.1-import-fps:C0603"
 		(layer "B.Cu")
 		(uuid "e5e92e05-b52b-58fb-87c7-4ca292162b76")
-		(at 152.9194 107.0486)
+		(at 152.9194 107.0486 180)
 		(descr "ArduinoUnoQV1.1 V1.1 확장보드 원본 거버에서 재구성한 풋프린트 C0603. 원점=CPL 중심, 0°=CPL 회전 0. 구리는 .GTL/.GBL, 마스크·페이스트는 패드별 여유값. 실크 도면은 복사하지 않음. 부품 17개(C1 C2 C3 C4 C5 C6 C7 C8 C9 C10 C11 C13 C14 C15 C16 C18 C19).")
 		(tags "ArduinoUnoQV1.1 import")
 		(property "Reference" "C9"
-			(at 0 1.7 0)
+			(at 0 -1.7 0)
 			(layer "B.SilkS")
 			(uuid "8e293a0a-79c8-585d-acb8-c7cddcc4681b")
 			(effects
@@ -1797,7 +1797,7 @@
 			)
 		)
 		(property "Value" "100nF/25V"
-			(at 0 -1.7 0)
+			(at 0 1.7 0)
 			(layer "B.Fab")
 			(uuid "2a57b1fc-4da5-5aab-be36-efba7554b9f7")
 			(effects
@@ -1921,7 +1921,7 @@
 			(uuid "93ffdf32-0d23-567b-a601-a985c6a1bc89")
 		)
 		(pad "1" smd rect
-			(at -0.7 0)
+			(at -0.7 0 180)
 			(size 0.8 0.9)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "VDD3V3")
@@ -1932,7 +1932,7 @@
 			(uuid "88f9a712-15e9-5dd7-9988-496b28728f70")
 		)
 		(pad "2" smd rect
-			(at 0.7 0)
+			(at 0.7 0 180)
 			(size 0.8 0.9)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "GND")
@@ -1947,11 +1947,11 @@
 	(footprint "ArduinoUnoQV1.1-import-fps:C0603"
 		(layer "B.Cu")
 		(uuid "178251f5-6811-57df-a92a-c2781c9f34c8")
-		(at 136.26 121.3996)
+		(at 136.26 121.3996 180)
 		(descr "ArduinoUnoQV1.1 V1.1 확장보드 원본 거버에서 재구성한 풋프린트 C0603. 원점=CPL 중심, 0°=CPL 회전 0. 구리는 .GTL/.GBL, 마스크·페이스트는 패드별 여유값. 실크 도면은 복사하지 않음. 부품 17개(C1 C2 C3 C4 C5 C6 C7 C8 C9 C10 C11 C13 C14 C15 C16 C18 C19).")
 		(tags "ArduinoUnoQV1.1 import")
 		(property "Reference" "C10"
-			(at 0 1.7 0)
+			(at 0 -1.7 0)
 			(layer "B.SilkS")
 			(uuid "c04a2a94-2474-5776-9d43-0fe4f2b69995")
 			(effects
@@ -1963,7 +1963,7 @@
 			)
 		)
 		(property "Value" "33pf/25V"
-			(at 0 -1.7 0)
+			(at 0 1.7 0)
 			(layer "B.Fab")
 			(uuid "34a18877-04da-5d4d-9e67-0da07bc7f446")
 			(effects
@@ -2099,7 +2099,7 @@
 			(uuid "3ccf970a-7b7c-5fc8-9463-8b1d1ab0695c")
 		)
 		(pad "1" smd rect
-			(at -0.7 0)
+			(at -0.7 0 180)
 			(size 0.8 0.9)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "VCC5V")
@@ -2110,7 +2110,7 @@
 			(uuid "2e0892a3-247d-5e7f-8600-14226cc91233")
 		)
 		(pad "2" smd rect
-			(at 0.7 0)
+			(at 0.7 0 180)
 			(size 0.8 0.9)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "Net-(U3-FB)")
@@ -2125,11 +2125,11 @@
 	(footprint "ArduinoUnoQV1.1-import-fps:C0603"
 		(layer "B.Cu")
 		(uuid "c740ea79-f1b3-5750-9cd2-e1d9426b873f")
-		(at 162.7776 105.2706 180)
+		(at 162.7776 105.2706)
 		(descr "ArduinoUnoQV1.1 V1.1 확장보드 원본 거버에서 재구성한 풋프린트 C0603. 원점=CPL 중심, 0°=CPL 회전 0. 구리는 .GTL/.GBL, 마스크·페이스트는 패드별 여유값. 실크 도면은 복사하지 않음. 부품 17개(C1 C2 C3 C4 C5 C6 C7 C8 C9 C10 C11 C13 C14 C15 C16 C18 C19).")
 		(tags "ArduinoUnoQV1.1 import")
 		(property "Reference" "C11"
-			(at 0 1.7 180)
+			(at 0 -1.7 180)
 			(layer "B.SilkS")
 			(uuid "baac3c01-b933-575d-b6ce-6b54c847a424")
 			(effects
@@ -2141,7 +2141,7 @@
 			)
 		)
 		(property "Value" "100nF/25V"
-			(at 0 -1.7 180)
+			(at 0 1.7 180)
 			(layer "B.Fab")
 			(uuid "503b44d8-16c4-5afe-8e74-a6ef13848cf3")
 			(effects
@@ -2265,7 +2265,7 @@
 			(uuid "e4b17f46-3131-549f-b51a-2b96fd396fd7")
 		)
 		(pad "1" smd rect
-			(at -0.7 0 180)
+			(at -0.7 0)
 			(size 0.8 0.9)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "VDD3V3")
@@ -2276,7 +2276,7 @@
 			(uuid "9cc4715d-80d5-5892-8e07-e1fc1605784a")
 		)
 		(pad "2" smd rect
-			(at 0.7 0 180)
+			(at 0.7 0)
 			(size 0.8 0.9)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "GND")
@@ -2291,11 +2291,11 @@
 	(footprint "ArduinoUnoQV1.1-import-fps:C0805"
 		(layer "B.Cu")
 		(uuid "2719f755-fb28-5011-9a0b-a31a9c7775c0")
-		(at 127.2288 119.8248 90)
+		(at 127.2288 119.8248 -90)
 		(descr "ArduinoUnoQV1.1 V1.1 확장보드 원본 거버에서 재구성한 풋프린트 C0805. 원점=CPL 중심, 0°=CPL 회전 0. 구리는 .GTL/.GBL, 마스크·페이스트는 패드별 여유값. 실크 도면은 복사하지 않음. 부품 5개(C12 C17 C20 C22 C24).")
 		(tags "ArduinoUnoQV1.1 import")
 		(property "Reference" "C12"
-			(at 0 1.925 90)
+			(at 0 -1.925 90)
 			(layer "B.SilkS")
 			(uuid "ad030e8b-f603-5b10-9547-01a60ddb5410")
 			(effects
@@ -2307,7 +2307,7 @@
 			)
 		)
 		(property "Value" "15uF/16V"
-			(at 0 -1.925 90)
+			(at 0 1.925 90)
 			(layer "B.Fab")
 			(uuid "28bac82b-f38f-5a71-9138-513becc2787c")
 			(effects
@@ -2587,7 +2587,7 @@
 			(uuid "59aa892e-9fd4-555a-8b1d-f0054a652e48")
 		)
 		(pad "1" smd rect
-			(at -1 0 90)
+			(at -1 0 270)
 			(size 1.41 1.35)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "GND")
@@ -2598,7 +2598,7 @@
 			(uuid "65333bf6-2cfd-5950-8a0a-5e3be5756a84")
 		)
 		(pad "2" smd rect
-			(at 1 0 90)
+			(at 1 0 270)
 			(size 1.41 1.35)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "BAT_IN")
@@ -2613,11 +2613,11 @@
 	(footprint "ArduinoUnoQV1.1-import-fps:C0603"
 		(layer "B.Cu")
 		(uuid "0711935e-0d25-528a-a27e-81c9056cff76")
-		(at 129.3116 119.9122 -90)
+		(at 129.3116 119.9122 90)
 		(descr "ArduinoUnoQV1.1 V1.1 확장보드 원본 거버에서 재구성한 풋프린트 C0603. 원점=CPL 중심, 0°=CPL 회전 0. 구리는 .GTL/.GBL, 마스크·페이스트는 패드별 여유값. 실크 도면은 복사하지 않음. 부품 17개(C1 C2 C3 C4 C5 C6 C7 C8 C9 C10 C11 C13 C14 C15 C16 C18 C19).")
 		(tags "ArduinoUnoQV1.1 import")
 		(property "Reference" "C13"
-			(at 0 1.7 270)
+			(at 0 -1.7 270)
 			(layer "B.SilkS")
 			(uuid "3f0cb8d8-8f94-5db0-9022-2c4b52b59392")
 			(effects
@@ -2629,7 +2629,7 @@
 			)
 		)
 		(property "Value" "100nf/25V"
-			(at 0 -1.7 270)
+			(at 0 1.7 270)
 			(layer "B.Fab")
 			(uuid "997ce5e3-0569-5307-b155-8b5e026fe263")
 			(effects
@@ -2765,7 +2765,7 @@
 			(uuid "cfb12ad9-28da-5b31-9ff2-488a2c32bc6c")
 		)
 		(pad "1" smd rect
-			(at -0.7 0 270)
+			(at -0.7 0 90)
 			(size 0.8 0.9)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "BAT_IN")
@@ -2776,7 +2776,7 @@
 			(uuid "ddc6c683-2255-54be-9178-21479fdd6a56")
 		)
 		(pad "2" smd rect
-			(at 0.7 0 270)
+			(at 0.7 0 90)
 			(size 0.8 0.9)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "GND")
@@ -2791,11 +2791,11 @@
 	(footprint "ArduinoUnoQV1.1-import-fps:C0603"
 		(layer "B.Cu")
 		(uuid "458b9573-29b7-581d-ac3d-47e9c4f1cc6b")
-		(at 136.2346 119.52 180)
+		(at 136.2346 119.52)
 		(descr "ArduinoUnoQV1.1 V1.1 확장보드 원본 거버에서 재구성한 풋프린트 C0603. 원점=CPL 중심, 0°=CPL 회전 0. 구리는 .GTL/.GBL, 마스크·페이스트는 패드별 여유값. 실크 도면은 복사하지 않음. 부품 17개(C1 C2 C3 C4 C5 C6 C7 C8 C9 C10 C11 C13 C14 C15 C16 C18 C19).")
 		(tags "ArduinoUnoQV1.1 import")
 		(property "Reference" "C14"
-			(at 0 1.7 180)
+			(at 0 -1.7 180)
 			(layer "B.SilkS")
 			(uuid "1a898af6-a631-5809-b4e6-1539ec2a78db")
 			(effects
@@ -2807,7 +2807,7 @@
 			)
 		)
 		(property "Value" "1uF/25V"
-			(at 0 -1.7 180)
+			(at 0 1.7 180)
 			(layer "B.Fab")
 			(uuid "d04e9d6b-b2eb-5c8e-a529-fa8fcf64addb")
 			(effects
@@ -2943,7 +2943,7 @@
 			(uuid "d5c5598f-3299-5f84-b5c4-65b3cccf6bcb")
 		)
 		(pad "1" smd rect
-			(at -0.7 0 180)
+			(at -0.7 0)
 			(size 0.8 0.9)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "Net-(U3-VCC)")
@@ -2954,7 +2954,7 @@
 			(uuid "2c305ee6-255d-51ed-a753-c866400c2a40")
 		)
 		(pad "2" smd rect
-			(at 0.7 0 180)
+			(at 0.7 0)
 			(size 0.8 0.9)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "GND")
@@ -2969,11 +2969,11 @@
 	(footprint "ArduinoUnoQV1.1-import-fps:C0603"
 		(layer "B.Cu")
 		(uuid "7a6123ee-47c7-596d-a927-75f28bc3893b")
-		(at 136.257 117.6912 180)
+		(at 136.257 117.6912)
 		(descr "ArduinoUnoQV1.1 V1.1 확장보드 원본 거버에서 재구성한 풋프린트 C0603. 원점=CPL 중심, 0°=CPL 회전 0. 구리는 .GTL/.GBL, 마스크·페이스트는 패드별 여유값. 실크 도면은 복사하지 않음. 부품 17개(C1 C2 C3 C4 C5 C6 C7 C8 C9 C10 C11 C13 C14 C15 C16 C18 C19).")
 		(tags "ArduinoUnoQV1.1 import")
 		(property "Reference" "C15"
-			(at 0 1.7 180)
+			(at 0 -1.7 180)
 			(layer "B.SilkS")
 			(uuid "09ba122b-81e1-57cd-ba5b-61b5249d6856")
 			(effects
@@ -2985,7 +2985,7 @@
 			)
 		)
 		(property "Value" "10nf/25V"
-			(at 0 -1.7 180)
+			(at 0 1.7 180)
 			(layer "B.Fab")
 			(uuid "dde1a31f-2f70-5b8e-b135-d10361582f6b")
 			(effects
@@ -3121,7 +3121,7 @@
 			(uuid "011b17a8-7977-564c-8971-13dc515b1a80")
 		)
 		(pad "1" smd rect
-			(at -0.7 0 180)
+			(at -0.7 0)
 			(size 0.8 0.9)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "Net-(U3-SS)")
@@ -3132,7 +3132,7 @@
 			(uuid "25ab053a-f2c0-5284-9b27-fdab63c45652")
 		)
 		(pad "2" smd rect
-			(at 0.7 0 180)
+			(at 0.7 0)
 			(size 0.8 0.9)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "GND")
@@ -3147,11 +3147,11 @@
 	(footprint "ArduinoUnoQV1.1-import-fps:C0603"
 		(layer "B.Cu")
 		(uuid "af0f5a4f-7045-536a-8d30-962ff0df486e")
-		(at 130.923 102.8322)
+		(at 130.923 102.8322 180)
 		(descr "ArduinoUnoQV1.1 V1.1 확장보드 원본 거버에서 재구성한 풋프린트 C0603. 원점=CPL 중심, 0°=CPL 회전 0. 구리는 .GTL/.GBL, 마스크·페이스트는 패드별 여유값. 실크 도면은 복사하지 않음. 부품 17개(C1 C2 C3 C4 C5 C6 C7 C8 C9 C10 C11 C13 C14 C15 C16 C18 C19).")
 		(tags "ArduinoUnoQV1.1 import")
 		(property "Reference" "C16"
-			(at 0 1.7 0)
+			(at 0 -1.7 0)
 			(layer "B.SilkS")
 			(uuid "99d16d6f-81d1-5660-9d8f-f59cb5103b20")
 			(effects
@@ -3163,7 +3163,7 @@
 			)
 		)
 		(property "Value" "100nf/25V"
-			(at 0 -1.7 0)
+			(at 0 1.7 0)
 			(layer "B.Fab")
 			(uuid "2001bb98-cf89-5de5-8f84-146da7be7a3c")
 			(effects
@@ -3299,7 +3299,7 @@
 			(uuid "46409f13-1810-5357-8f2a-96cf6d5f9032")
 		)
 		(pad "1" smd rect
-			(at -0.7 0)
+			(at -0.7 0 180)
 			(size 0.8 0.9)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "VCC5V")
@@ -3310,7 +3310,7 @@
 			(uuid "37f01821-6466-50d4-bb7f-569f0e29c8a0")
 		)
 		(pad "2" smd rect
-			(at 0.7 0)
+			(at 0.7 0 180)
 			(size 0.8 0.9)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "GND")
@@ -3325,11 +3325,11 @@
 	(footprint "ArduinoUnoQV1.1-import-fps:C0805"
 		(layer "B.Cu")
 		(uuid "61085f7d-a3c0-5ac1-b9a2-c93435577746")
-		(at 130.6672 104.915 180)
+		(at 130.6672 104.915)
 		(descr "ArduinoUnoQV1.1 V1.1 확장보드 원본 거버에서 재구성한 풋프린트 C0805. 원점=CPL 중심, 0°=CPL 회전 0. 구리는 .GTL/.GBL, 마스크·페이스트는 패드별 여유값. 실크 도면은 복사하지 않음. 부품 5개(C12 C17 C20 C22 C24).")
 		(tags "ArduinoUnoQV1.1 import")
 		(property "Reference" "C17"
-			(at 0 1.925 180)
+			(at 0 -1.925 180)
 			(layer "B.SilkS")
 			(uuid "0a826e86-f74b-5d05-9692-5d94710712a2")
 			(effects
@@ -3341,7 +3341,7 @@
 			)
 		)
 		(property "Value" "22uF"
-			(at 0 -1.925 180)
+			(at 0 1.925 180)
 			(layer "B.Fab")
 			(uuid "9110a387-95b9-579a-b930-ffbf78747f15")
 			(effects
@@ -3621,7 +3621,7 @@
 			(uuid "7c660d4c-aa5f-5f12-bcf8-c740cee4e624")
 		)
 		(pad "1" smd rect
-			(at -1 0 180)
+			(at -1 0)
 			(size 1.41 1.35)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "GND")
@@ -3632,7 +3632,7 @@
 			(uuid "2a658b68-4803-5dec-a8c2-ffbec2821f12")
 		)
 		(pad "2" smd rect
-			(at 1 0 180)
+			(at 1 0)
 			(size 1.41 1.35)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "VCC5V")
@@ -3647,11 +3647,11 @@
 	(footprint "ArduinoUnoQV1.1-import-fps:C0603"
 		(layer "B.Cu")
 		(uuid "f909b200-7624-50b3-976b-49d5fad92953")
-		(at 142.4942 105.0054 -90)
+		(at 142.4942 105.0054 90)
 		(descr "ArduinoUnoQV1.1 V1.1 확장보드 원본 거버에서 재구성한 풋프린트 C0603. 원점=CPL 중심, 0°=CPL 회전 0. 구리는 .GTL/.GBL, 마스크·페이스트는 패드별 여유값. 실크 도면은 복사하지 않음. 부품 17개(C1 C2 C3 C4 C5 C6 C7 C8 C9 C10 C11 C13 C14 C15 C16 C18 C19).")
 		(tags "ArduinoUnoQV1.1 import")
 		(property "Reference" "C18"
-			(at 0 1.7 270)
+			(at 0 -1.7 270)
 			(layer "B.SilkS")
 			(uuid "41db2db3-930c-5972-951a-26625ae01413")
 			(effects
@@ -3663,7 +3663,7 @@
 			)
 		)
 		(property "Value" "10uf/25V"
-			(at 0 -1.7 270)
+			(at 0 1.7 270)
 			(layer "B.Fab")
 			(uuid "8e77aa22-4bf9-5cf6-99fb-a71e13cd8023")
 			(effects
@@ -3799,7 +3799,7 @@
 			(uuid "aca36a27-ce3d-529b-acde-4912343feead")
 		)
 		(pad "1" smd rect
-			(at -0.7 0 270)
+			(at -0.7 0 90)
 			(size 0.8 0.9)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "GND")
@@ -3810,7 +3810,7 @@
 			(uuid "5ae5598e-b24e-51ca-88a7-624f9fa65dc0")
 		)
 		(pad "2" smd rect
-			(at 0.7 0 270)
+			(at 0.7 0 90)
 			(size 0.8 0.9)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "VDD3V3")
@@ -3825,11 +3825,11 @@
 	(footprint "ArduinoUnoQV1.1-import-fps:C0603"
 		(layer "B.Cu")
 		(uuid "4ad1d70d-1001-5d2e-8e70-44a6cb5e62b8")
-		(at 144.4246 105.0054 -90)
+		(at 144.4246 105.0054 90)
 		(descr "ArduinoUnoQV1.1 V1.1 확장보드 원본 거버에서 재구성한 풋프린트 C0603. 원점=CPL 중심, 0°=CPL 회전 0. 구리는 .GTL/.GBL, 마스크·페이스트는 패드별 여유값. 실크 도면은 복사하지 않음. 부품 17개(C1 C2 C3 C4 C5 C6 C7 C8 C9 C10 C11 C13 C14 C15 C16 C18 C19).")
 		(tags "ArduinoUnoQV1.1 import")
 		(property "Reference" "C19"
-			(at 0 1.7 270)
+			(at 0 -1.7 270)
 			(layer "B.SilkS")
 			(uuid "c2ddb9d6-dcb3-5f3f-a7b0-03d1a60d3827")
 			(effects
@@ -3841,7 +3841,7 @@
 			)
 		)
 		(property "Value" "100nf/25V"
-			(at 0 -1.7 270)
+			(at 0 1.7 270)
 			(layer "B.Fab")
 			(uuid "6a4cc093-e65b-5a1e-bca4-07cea29b96d6")
 			(effects
@@ -3977,7 +3977,7 @@
 			(uuid "58fc9df3-2af3-522b-9b4c-87bfc475f920")
 		)
 		(pad "1" smd rect
-			(at -0.7 0 270)
+			(at -0.7 0 90)
 			(size 0.8 0.9)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "GND")
@@ -3988,7 +3988,7 @@
 			(uuid "29c197fb-8fb3-5271-bc09-f633befb2742")
 		)
 		(pad "2" smd rect
-			(at 0.7 0 270)
+			(at 0.7 0 90)
 			(size 0.8 0.9)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "VDD3V3")
@@ -8889,11 +8889,11 @@
 	(footprint "ArduinoUnoQV1.1-import-fps:F2920"
 		(layer "B.Cu")
 		(uuid "383b6ad3-6571-5493-bbb6-465c91faa3e7")
-		(at 119.4818 118.6818)
+		(at 119.4818 118.6818 180)
 		(descr "ArduinoUnoQV1.1 V1.1 확장보드 원본 거버에서 재구성한 풋프린트 F2920. 원점=CPL 중심, 0°=CPL 회전 0. 구리는 .GTL/.GBL, 마스크·페이스트는 패드별 여유값. 실크 도면은 복사하지 않음. 부품 3개(F1 F2 F3).")
 		(tags "ArduinoUnoQV1.1 import")
 		(property "Reference" "F1"
-			(at 0 3.9 0)
+			(at 0 -3.9 0)
 			(layer "B.SilkS")
 			(uuid "7cc3765f-ab3c-5d69-96f7-8e6c75d822de")
 			(effects
@@ -8905,7 +8905,7 @@
 			)
 		)
 		(property "Value" "smd2920p300tf/15"
-			(at 0 -3.9 0)
+			(at 0 3.9 0)
 			(layer "B.Fab")
 			(uuid "6b807ef7-7bcd-5051-87de-53040836355f")
 			(effects
@@ -9293,7 +9293,7 @@
 			(uuid "aad21ca6-0a6a-55bf-9d2e-75aeb7646ee5")
 		)
 		(pad "1" smd rect
-			(at -3.3 0)
+			(at -3.3 0 180)
 			(size 2 5.3)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "BAT_IN")
@@ -9304,7 +9304,7 @@
 			(uuid "2d924fae-6b0f-5ba0-89bb-ad12e28a12cf")
 		)
 		(pad "2" smd rect
-			(at 3.3 0)
+			(at 3.3 0 180)
 			(size 2 5.3)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "Net-(D1-K)")
@@ -9319,11 +9319,11 @@
 	(footprint "ArduinoUnoQV1.1-import-fps:F2920"
 		(layer "B.Cu")
 		(uuid "03f8db2a-d385-5822-a60c-114d20e8699f")
-		(at 119.4818 111.7984)
+		(at 119.4818 111.7984 180)
 		(descr "ArduinoUnoQV1.1 V1.1 확장보드 원본 거버에서 재구성한 풋프린트 F2920. 원점=CPL 중심, 0°=CPL 회전 0. 구리는 .GTL/.GBL, 마스크·페이스트는 패드별 여유값. 실크 도면은 복사하지 않음. 부품 3개(F1 F2 F3).")
 		(tags "ArduinoUnoQV1.1 import")
 		(property "Reference" "F2"
-			(at 0 3.9 0)
+			(at 0 -3.9 0)
 			(layer "B.SilkS")
 			(uuid "18276125-2dbe-58e2-aac6-e5513c8e5737")
 			(effects
@@ -9335,7 +9335,7 @@
 			)
 		)
 		(property "Value" "smd2920p300tf/15"
-			(at 0 -3.9 0)
+			(at 0 3.9 0)
 			(layer "B.Fab")
 			(uuid "08c7f6c3-9062-5d7b-821e-674c6ecf718d")
 			(effects
@@ -9723,7 +9723,7 @@
 			(uuid "586f3ccc-d08f-5b22-91b4-bb0323f025ed")
 		)
 		(pad "1" smd rect
-			(at -3.3 0)
+			(at -3.3 0 180)
 			(size 2 5.3)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "BAT_IN")
@@ -9734,7 +9734,7 @@
 			(uuid "009778bf-2594-5a2d-8684-2d65286cf794")
 		)
 		(pad "2" smd rect
-			(at 3.3 0)
+			(at 3.3 0 180)
 			(size 2 5.3)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "Net-(D2-K)")
@@ -9749,11 +9749,11 @@
 	(footprint "ArduinoUnoQV1.1-import-fps:F2920"
 		(layer "B.Cu")
 		(uuid "a498aa3e-94ae-5c04-8014-61b05c47fa0e")
-		(at 119.4818 104.788)
+		(at 119.4818 104.788 180)
 		(descr "ArduinoUnoQV1.1 V1.1 확장보드 원본 거버에서 재구성한 풋프린트 F2920. 원점=CPL 중심, 0°=CPL 회전 0. 구리는 .GTL/.GBL, 마스크·페이스트는 패드별 여유값. 실크 도면은 복사하지 않음. 부품 3개(F1 F2 F3).")
 		(tags "ArduinoUnoQV1.1 import")
 		(property "Reference" "F3"
-			(at 0 3.9 0)
+			(at 0 -3.9 0)
 			(layer "B.SilkS")
 			(uuid "dea3d222-8c7f-51d9-a462-d1a0fe499758")
 			(effects
@@ -9765,7 +9765,7 @@
 			)
 		)
 		(property "Value" "smd2920p300tf/15"
-			(at 0 -3.9 0)
+			(at 0 3.9 0)
 			(layer "B.Fab")
 			(uuid "5bdb5e19-8b24-5078-8a65-e23afa7b6096")
 			(effects
@@ -10153,7 +10153,7 @@
 			(uuid "c9405d13-6875-5c1b-a156-b06b0ab768fd")
 		)
 		(pad "1" smd rect
-			(at -3.3 0)
+			(at -3.3 0 180)
 			(size 2 5.3)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "BAT_IN")
@@ -10164,7 +10164,7 @@
 			(uuid "62e888e7-27b2-5e21-bdbe-5414440ee045")
 		)
 		(pad "2" smd rect
-			(at 3.3 0)
+			(at 3.3 0 180)
 			(size 2 5.3)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "Net-(D5-K)")
@@ -12339,11 +12339,11 @@
 	(footprint "ArduinoUnoQV1.1-import-fps:IND-SMD_L7.8-W7.0-A"
 		(layer "B.Cu")
 		(uuid "ee14a581-c5f7-5c37-a962-8168b857d035")
-		(at 131.6738 110.7316 -90)
+		(at 131.6738 110.7316 90)
 		(descr "ArduinoUnoQV1.1 V1.1 확장보드 원본 거버에서 재구성한 풋프린트 IND-SMD_L7.8-W7.0-A. 원점=CPL 중심, 0°=CPL 회전 0. 구리는 .GTL/.GBL, 마스크·페이스트는 패드별 여유값. 실크 도면은 복사하지 않음. 부품 1개(L1).")
 		(tags "ArduinoUnoQV1.1 import")
 		(property "Reference" "L1"
-			(at 0 4.75 270)
+			(at 0 -4.75 270)
 			(layer "B.SilkS")
 			(uuid "efffa9aa-eb83-582d-b3c7-f6e7d5b8f566")
 			(effects
@@ -12355,7 +12355,7 @@
 			)
 		)
 		(property "Value" "pio75-2r7mt"
-			(at 0 -4.75 270)
+			(at 0 4.75 270)
 			(layer "B.Fab")
 			(uuid "82ae2b95-a29b-52ff-b681-a9f251624c33")
 			(effects
@@ -12659,7 +12659,7 @@
 			(uuid "5a9e3128-ec66-55a3-80c1-1a706c4eac36")
 		)
 		(pad "1" smd rect
-			(at -2.7 0 270)
+			(at -2.7 0 90)
 			(size 3.5 7)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "Net-(U3-SW)")
@@ -12670,7 +12670,7 @@
 			(uuid "b7f9b4d0-6dbc-54f1-a821-4511c84ed1a3")
 		)
 		(pad "2" smd rect
-			(at 2.7 0 270)
+			(at 2.7 0 90)
 			(size 3.5 7)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "VCC5V")
@@ -15620,11 +15620,11 @@
 	(footprint "ArduinoUnoQV1.1-import-fps:R0603"
 		(layer "B.Cu")
 		(uuid "33c821ef-9fe6-5a97-8241-9c16719465fe")
-		(at 125.4254 135.3696 90)
+		(at 125.4254 135.3696 -90)
 		(descr "ArduinoUnoQV1.1 V1.1 확장보드 원본 거버에서 재구성한 풋프린트 R0603. 원점=CPL 중심, 0°=CPL 회전 0. 구리는 .GTL/.GBL, 마스크·페이스트는 패드별 여유값. 실크 도면은 복사하지 않음. 부품 16개(R1 R2 R3 R4 R5 R6 R7 R8 R9 R10 R11 R12 R13 R14 R16 R17).")
 		(tags "ArduinoUnoQV1.1 import")
 		(property "Reference" "R5"
-			(at 0 1.75 90)
+			(at 0 -1.75 90)
 			(layer "B.SilkS")
 			(uuid "fe0fac4b-431f-5035-be26-2c9198e95441")
 			(effects
@@ -15636,7 +15636,7 @@
 			)
 		)
 		(property "Value" "10Ω/±1%"
-			(at 0 -1.75 90)
+			(at 0 1.75 90)
 			(layer "B.Fab")
 			(uuid "2f3f37e0-9383-5558-9dbf-8f6fb661ddef")
 			(effects
@@ -15748,7 +15748,7 @@
 			(uuid "99e328f8-8930-5344-9035-76d1887dadf7")
 		)
 		(pad "1" smd rect
-			(at -0.85 0 90)
+			(at -0.85 0 270)
 			(size 1.1 1)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "Net-(Q1-G)")
@@ -15759,7 +15759,7 @@
 			(uuid "0e1ca647-fcbb-5470-a913-267b9bfbfaf3")
 		)
 		(pad "2" smd rect
-			(at 0.85 0 90)
+			(at 0.85 0 270)
 			(size 1.1 1)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "Net-(U2-GATE)")
@@ -15774,11 +15774,11 @@
 	(footprint "ArduinoUnoQV1.1-import-fps:R0603"
 		(layer "B.Cu")
 		(uuid "ff7a5ab4-722b-5b72-a73b-49c0dada7b59")
-		(at 147.2186 105.13 -90)
+		(at 147.2186 105.13 90)
 		(descr "ArduinoUnoQV1.1 V1.1 확장보드 원본 거버에서 재구성한 풋프린트 R0603. 원점=CPL 중심, 0°=CPL 회전 0. 구리는 .GTL/.GBL, 마스크·페이스트는 패드별 여유값. 실크 도면은 복사하지 않음. 부품 16개(R1 R2 R3 R4 R5 R6 R7 R8 R9 R10 R11 R12 R13 R14 R16 R17).")
 		(tags "ArduinoUnoQV1.1 import")
 		(property "Reference" "R6"
-			(at 0 1.75 270)
+			(at 0 -1.75 270)
 			(layer "B.SilkS")
 			(uuid "5a56e939-90ec-54f4-9e9b-7348817a0732")
 			(effects
@@ -15790,7 +15790,7 @@
 			)
 		)
 		(property "Value" "10K/±1%"
-			(at 0 -1.75 270)
+			(at 0 1.75 270)
 			(layer "B.Fab")
 			(uuid "434b347f-11f6-59f0-8b19-ccc7e447d517")
 			(effects
@@ -15902,7 +15902,7 @@
 			(uuid "99ffac71-173b-519c-93d7-d4bbd5d6a6b2")
 		)
 		(pad "1" smd rect
-			(at -0.85 0 270)
+			(at -0.85 0 90)
 			(size 1.1 1)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "Net-(Q2-B)")
@@ -15913,7 +15913,7 @@
 			(uuid "e572b99a-d94d-5969-bd0f-c6697654bd96")
 		)
 		(pad "2" smd rect
-			(at 0.85 0 270)
+			(at 0.85 0 90)
 			(size 1.1 1)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "/TX0")
@@ -15928,11 +15928,11 @@
 	(footprint "ArduinoUnoQV1.1-import-fps:R0603"
 		(layer "B.Cu")
 		(uuid "a08d9e8e-fe30-5850-8012-6b1a171dd0b1")
-		(at 155.2958 104.2428 -90)
+		(at 155.2958 104.2428 90)
 		(descr "ArduinoUnoQV1.1 V1.1 확장보드 원본 거버에서 재구성한 풋프린트 R0603. 원점=CPL 중심, 0°=CPL 회전 0. 구리는 .GTL/.GBL, 마스크·페이스트는 패드별 여유값. 실크 도면은 복사하지 않음. 부품 16개(R1 R2 R3 R4 R5 R6 R7 R8 R9 R10 R11 R12 R13 R14 R16 R17).")
 		(tags "ArduinoUnoQV1.1 import")
 		(property "Reference" "R7"
-			(at 0 1.75 270)
+			(at 0 -1.75 270)
 			(layer "B.SilkS")
 			(uuid "77c1db6f-1930-5567-8ad2-6ddcf19a33dc")
 			(effects
@@ -15944,7 +15944,7 @@
 			)
 		)
 		(property "Value" "10K/±1%"
-			(at 0 -1.75 270)
+			(at 0 1.75 270)
 			(layer "B.Fab")
 			(uuid "d04eb082-a0d5-5abf-9096-029868386d01")
 			(effects
@@ -16056,7 +16056,7 @@
 			(uuid "b0d9980b-5e68-5d06-80e4-cd8617b90986")
 		)
 		(pad "1" smd rect
-			(at -0.85 0 270)
+			(at -0.85 0 90)
 			(size 1.1 1)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "VDD3V3")
@@ -16067,7 +16067,7 @@
 			(uuid "fc24c297-2d1f-5af3-83ef-e4896c280052")
 		)
 		(pad "2" smd rect
-			(at 0.85 0 270)
+			(at 0.85 0 90)
 			(size 1.1 1)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "/SIGNAL")
@@ -16082,11 +16082,11 @@
 	(footprint "ArduinoUnoQV1.1-import-fps:R0603"
 		(layer "B.Cu")
 		(uuid "49d4cc12-f8c0-5059-a7d7-0781461739dd")
-		(at 139.0398 122.2768 -90)
+		(at 139.0398 122.2768 90)
 		(descr "ArduinoUnoQV1.1 V1.1 확장보드 원본 거버에서 재구성한 풋프린트 R0603. 원점=CPL 중심, 0°=CPL 회전 0. 구리는 .GTL/.GBL, 마스크·페이스트는 패드별 여유값. 실크 도면은 복사하지 않음. 부품 16개(R1 R2 R3 R4 R5 R6 R7 R8 R9 R10 R11 R12 R13 R14 R16 R17).")
 		(tags "ArduinoUnoQV1.1 import")
 		(property "Reference" "R8"
-			(at 0 1.75 270)
+			(at 0 -1.75 270)
 			(layer "B.SilkS")
 			(uuid "6aa1a052-00f7-516c-9370-0b9a4b4fd212")
 			(effects
@@ -16098,7 +16098,7 @@
 			)
 		)
 		(property "Value" "220K/±1%"
-			(at 0 -1.75 270)
+			(at 0 1.75 270)
 			(layer "B.Fab")
 			(uuid "ebb86541-2a75-5c2e-985b-3d3effdae101")
 			(effects
@@ -16210,7 +16210,7 @@
 			(uuid "a1524be8-4498-5c7b-87fb-0839465b0c79")
 		)
 		(pad "1" smd rect
-			(at -0.85 0 270)
+			(at -0.85 0 90)
 			(size 1.1 1)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "Net-(U3-FB)")
@@ -16221,7 +16221,7 @@
 			(uuid "c0339e2e-659f-5a6f-a178-1cb45c841ef9")
 		)
 		(pad "2" smd rect
-			(at 0.85 0 270)
+			(at 0.85 0 90)
 			(size 1.1 1)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "VCC5V")
@@ -16236,11 +16236,11 @@
 	(footprint "ArduinoUnoQV1.1-import-fps:R0603"
 		(layer "B.Cu")
 		(uuid "edb2ac0e-83dd-5e05-96b2-b92b5e93b760")
-		(at 136.1832 123.1268 180)
+		(at 136.1832 123.1268)
 		(descr "ArduinoUnoQV1.1 V1.1 확장보드 원본 거버에서 재구성한 풋프린트 R0603. 원점=CPL 중심, 0°=CPL 회전 0. 구리는 .GTL/.GBL, 마스크·페이스트는 패드별 여유값. 실크 도면은 복사하지 않음. 부품 16개(R1 R2 R3 R4 R5 R6 R7 R8 R9 R10 R11 R12 R13 R14 R16 R17).")
 		(tags "ArduinoUnoQV1.1 import")
 		(property "Reference" "R9"
-			(at 0 1.75 180)
+			(at 0 -1.75 180)
 			(layer "B.SilkS")
 			(uuid "95efaefc-7f16-574b-b3b9-6efb56a42cff")
 			(effects
@@ -16252,7 +16252,7 @@
 			)
 		)
 		(property "Value" "30K/±1%"
-			(at 0 -1.75 180)
+			(at 0 1.75 180)
 			(layer "B.Fab")
 			(uuid "af4a4f0d-3702-5cab-bc31-80ca97f08b81")
 			(effects
@@ -16364,7 +16364,7 @@
 			(uuid "58ffd57e-27ad-5608-aedf-4f888afd5d4e")
 		)
 		(pad "1" smd rect
-			(at -0.85 0 180)
+			(at -0.85 0)
 			(size 1.1 1)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "GND")
@@ -16375,7 +16375,7 @@
 			(uuid "67e845d4-f2b1-56b6-8047-a5ca9f5c5db6")
 		)
 		(pad "2" smd rect
-			(at 0.85 0 180)
+			(at 0.85 0)
 			(size 1.1 1)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "Net-(U3-FB)")
@@ -16390,11 +16390,11 @@
 	(footprint "ArduinoUnoQV1.1-import-fps:R0603"
 		(layer "B.Cu")
 		(uuid "ff633648-2ac0-5654-8ecf-09a070f3b0ea")
-		(at 152.0836 109.106 180)
+		(at 152.0836 109.106)
 		(descr "ArduinoUnoQV1.1 V1.1 확장보드 원본 거버에서 재구성한 풋프린트 R0603. 원점=CPL 중심, 0°=CPL 회전 0. 구리는 .GTL/.GBL, 마스크·페이스트는 패드별 여유값. 실크 도면은 복사하지 않음. 부품 16개(R1 R2 R3 R4 R5 R6 R7 R8 R9 R10 R11 R12 R13 R14 R16 R17).")
 		(tags "ArduinoUnoQV1.1 import")
 		(property "Reference" "R10"
-			(at 0 1.75 180)
+			(at 0 -1.75 180)
 			(layer "B.SilkS")
 			(uuid "88400025-a960-5d77-9c62-d181c7d67d04")
 			(effects
@@ -16406,7 +16406,7 @@
 			)
 		)
 		(property "Value" "20K/±1%"
-			(at 0 -1.75 180)
+			(at 0 1.75 180)
 			(layer "B.Fab")
 			(uuid "11b6ea6e-35ce-51cb-97c2-10761c0dd05c")
 			(effects
@@ -16518,7 +16518,7 @@
 			(uuid "bc3a4511-c400-5ebd-b053-dcff4d97daa8")
 		)
 		(pad "1" smd rect
-			(at -0.85 0 180)
+			(at -0.85 0)
 			(size 1.1 1)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "/TXEN")
@@ -16529,7 +16529,7 @@
 			(uuid "e5f89136-4589-5340-93d5-95e3449c247d")
 		)
 		(pad "2" smd rect
-			(at 0.85 0 180)
+			(at 0.85 0)
 			(size 1.1 1)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "GND")
@@ -16544,11 +16544,11 @@
 	(footprint "ArduinoUnoQV1.1-import-fps:R0603"
 		(layer "B.Cu")
 		(uuid "b0c588e1-70cb-5dcb-aee8-77d23383fc52")
-		(at 149.2252 105.1572 90)
+		(at 149.2252 105.1572 -90)
 		(descr "ArduinoUnoQV1.1 V1.1 확장보드 원본 거버에서 재구성한 풋프린트 R0603. 원점=CPL 중심, 0°=CPL 회전 0. 구리는 .GTL/.GBL, 마스크·페이스트는 패드별 여유값. 실크 도면은 복사하지 않음. 부품 16개(R1 R2 R3 R4 R5 R6 R7 R8 R9 R10 R11 R12 R13 R14 R16 R17).")
 		(tags "ArduinoUnoQV1.1 import")
 		(property "Reference" "R11"
-			(at 0 1.75 90)
+			(at 0 -1.75 90)
 			(layer "B.SilkS")
 			(uuid "89d39bff-ff3d-5563-b5c9-cc22e5d8a9af")
 			(effects
@@ -16560,7 +16560,7 @@
 			)
 		)
 		(property "Value" "10K/±1%"
-			(at 0 -1.75 90)
+			(at 0 1.75 90)
 			(layer "B.Fab")
 			(uuid "d7224786-ffc0-5f45-b54e-584447ae9e18")
 			(effects
@@ -16672,7 +16672,7 @@
 			(uuid "6fbe5cba-4825-5f37-a0a3-588ddf10948b")
 		)
 		(pad "1" smd rect
-			(at -0.85 0 90)
+			(at -0.85 0 270)
 			(size 1.1 1)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "/TX0")
@@ -16683,7 +16683,7 @@
 			(uuid "de829e6c-3f6a-5e23-bf8c-caf60e2ce5f9")
 		)
 		(pad "2" smd rect
-			(at 0.85 0 90)
+			(at 0.85 0 270)
 			(size 1.1 1)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "VDD3V3")
@@ -16698,11 +16698,11 @@
 	(footprint "ArduinoUnoQV1.1-import-fps:R0603"
 		(layer "B.Cu")
 		(uuid "d858c878-f130-55b9-986f-ce59663dc552")
-		(at 162.8904 103.3148 180)
+		(at 162.8904 103.3148)
 		(descr "ArduinoUnoQV1.1 V1.1 확장보드 원본 거버에서 재구성한 풋프린트 R0603. 원점=CPL 중심, 0°=CPL 회전 0. 구리는 .GTL/.GBL, 마스크·페이스트는 패드별 여유값. 실크 도면은 복사하지 않음. 부품 16개(R1 R2 R3 R4 R5 R6 R7 R8 R9 R10 R11 R12 R13 R14 R16 R17).")
 		(tags "ArduinoUnoQV1.1 import")
 		(property "Reference" "R12"
-			(at 0 1.75 180)
+			(at 0 -1.75 180)
 			(layer "B.SilkS")
 			(uuid "dae4cdbd-71bb-52d0-acab-36ae64600e0c")
 			(effects
@@ -16714,7 +16714,7 @@
 			)
 		)
 		(property "Value" "10K/±1%"
-			(at 0 -1.75 180)
+			(at 0 1.75 180)
 			(layer "B.Fab")
 			(uuid "282e7c2f-b3ac-52c9-96fe-a96f387da375")
 			(effects
@@ -16826,7 +16826,7 @@
 			(uuid "6c9dec5f-58dd-5bd8-8937-0d1858129be2")
 		)
 		(pad "1" smd rect
-			(at -0.85 0 180)
+			(at -0.85 0)
 			(size 1.1 1)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "/RX0")
@@ -16837,7 +16837,7 @@
 			(uuid "121eedb6-e8db-566f-bff9-68266837aeea")
 		)
 		(pad "2" smd rect
-			(at 0.85 0 180)
+			(at 0.85 0)
 			(size 1.1 1)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "VDD3V3")
@@ -17142,11 +17142,11 @@
 	(footprint "ArduinoUnoQV1.1-import-fps:R1206"
 		(layer "B.Cu")
 		(uuid "3aa0b79c-0f47-58b0-b91e-ef37953a136b")
-		(at 104.4958 142.095 -90)
+		(at 104.4958 142.095 90)
 		(descr "ArduinoUnoQV1.1 V1.1 확장보드 원본 거버에서 재구성한 풋프린트 R1206. 원점=CPL 중심, 0°=CPL 회전 0. 구리는 .GTL/.GBL, 마스크·페이스트는 패드별 여유값. 실크 도면은 복사하지 않음. 부품 1개(R15).")
 		(tags "ArduinoUnoQV1.1 import")
 		(property "Reference" "R15"
-			(at 0 2.1005 270)
+			(at 0 -2.1005 270)
 			(layer "B.SilkS")
 			(uuid "355b0c26-39e0-5ce1-87f3-f543155b2536")
 			(effects
@@ -17158,7 +17158,7 @@
 			)
 		)
 		(property "Value" "1K"
-			(at 0 -2.1005 270)
+			(at 0 2.1005 270)
 			(layer "B.Fab")
 			(uuid "b80cf50d-ed0c-5c25-9876-16061ae79cf8")
 			(effects
@@ -17474,7 +17474,7 @@
 			(uuid "bda1f60f-3bd8-537d-819a-bfec8077b11d")
 		)
 		(pad "1" smd rect
-			(at -1.479 0 270)
+			(at -1.479 0 90)
 			(size 1.2075 1.701)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "Power")
@@ -17485,7 +17485,7 @@
 			(uuid "a18e435a-d0c8-503d-9728-e181a9ba9665")
 		)
 		(pad "2" smd rect
-			(at 1.479 0 270)
+			(at 1.479 0 90)
 			(size 1.2075 1.701)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "Power_IN")
@@ -17500,11 +17500,11 @@
 	(footprint "ArduinoUnoQV1.1-import-fps:R0603"
 		(layer "B.Cu")
 		(uuid "dcecd1a3-f03a-59a3-8e56-4ddf8ce39328")
-		(at 131.4334 123.2792 180)
+		(at 131.4334 123.2792)
 		(descr "ArduinoUnoQV1.1 V1.1 확장보드 원본 거버에서 재구성한 풋프린트 R0603. 원점=CPL 중심, 0°=CPL 회전 0. 구리는 .GTL/.GBL, 마스크·페이스트는 패드별 여유값. 실크 도면은 복사하지 않음. 부품 16개(R1 R2 R3 R4 R5 R6 R7 R8 R9 R10 R11 R12 R13 R14 R16 R17).")
 		(tags "ArduinoUnoQV1.1 import")
 		(property "Reference" "R16"
-			(at 0 1.75 180)
+			(at 0 -1.75 180)
 			(layer "B.SilkS")
 			(uuid "0a51ebd4-8991-5ee0-b950-a5ec3d754fb4")
 			(effects
@@ -17516,7 +17516,7 @@
 			)
 		)
 		(property "Value" "100K/±1%"
-			(at 0 -1.75 180)
+			(at 0 1.75 180)
 			(layer "B.Fab")
 			(uuid "aae64ab4-2ae8-5f0c-9223-384562c616e2")
 			(effects
@@ -17628,7 +17628,7 @@
 			(uuid "f3dc6693-037f-5456-abd6-20297c6173e0")
 		)
 		(pad "1" smd rect
-			(at -0.85 0 180)
+			(at -0.85 0)
 			(size 1.1 1)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "BAT_IN")
@@ -17639,7 +17639,7 @@
 			(uuid "9b2bb9e6-dcf4-51f6-940e-8fad78f3cc9c")
 		)
 		(pad "2" smd rect
-			(at 0.85 0 180)
+			(at 0.85 0)
 			(size 1.1 1)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "Net-(U3-EN)")
@@ -17654,11 +17654,11 @@
 	(footprint "ArduinoUnoQV1.1-import-fps:R0603"
 		(layer "B.Cu")
 		(uuid "0f11c5f2-0d6c-552e-808a-4dad4ac90cf3")
-		(at 132.2834 125.9072 90)
+		(at 132.2834 125.9072 -90)
 		(descr "ArduinoUnoQV1.1 V1.1 확장보드 원본 거버에서 재구성한 풋프린트 R0603. 원점=CPL 중심, 0°=CPL 회전 0. 구리는 .GTL/.GBL, 마스크·페이스트는 패드별 여유값. 실크 도면은 복사하지 않음. 부품 16개(R1 R2 R3 R4 R5 R6 R7 R8 R9 R10 R11 R12 R13 R14 R16 R17).")
 		(tags "ArduinoUnoQV1.1 import")
 		(property "Reference" "R17"
-			(at 0 1.75 90)
+			(at 0 -1.75 90)
 			(layer "B.SilkS")
 			(uuid "700557e8-a299-5f84-8613-56286e604914")
 			(effects
@@ -17670,7 +17670,7 @@
 			)
 		)
 		(property "Value" "22K/±1%"
-			(at 0 -1.75 90)
+			(at 0 1.75 90)
 			(layer "B.Fab")
 			(uuid "f4ba8f0f-da67-5055-9d48-d2195d253f5b")
 			(effects
@@ -17782,7 +17782,7 @@
 			(uuid "ec3621b2-cd2a-54fe-a7ad-74dfc589242d")
 		)
 		(pad "1" smd rect
-			(at -0.85 0 90)
+			(at -0.85 0 270)
 			(size 1.1 1)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "Net-(U3-EN)")
@@ -17793,7 +17793,7 @@
 			(uuid "4497c1fc-6779-5cfb-8710-f20417f568ed")
 		)
 		(pad "2" smd rect
-			(at 0.85 0 90)
+			(at 0.85 0 270)
 			(size 1.1 1)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "GND")

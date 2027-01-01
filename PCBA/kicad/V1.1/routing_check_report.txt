@@ -24,7 +24,7 @@ kicad-cli의 거버 내보내기·드릴·DRC 결과는 `make_pcb_v1_1.py --kica
   112e2b851935aa66dde5c22a833fa3dfd7c2adaaa29097a2591685b3229857a5  PCBA/order/V1.1/verify_v1_1.py
   9d14d11e71871ed335bdc0280269016e83117d298763c65fe9a25dce4218862a  PCBA/kicad/V1.1/make_footprints_v1_1.py
   17da321edcad2802f5536a8839ee4dab77837267fff6a9005cd1de0ea148ceec  PCBA/kicad/V1.1/check_sch_v1_1.py
-  c730b75f7f71fcd580d31f888995790ff5f2721b2f20357054daa1492343c810  PCBA/kicad/V1.1/route_v1_1.py
+  f860044da0e1e3a8d8fee42128cfb14af432e70091d8ceecd790a8e077e65f31  PCBA/kicad/V1.1/route_v1_1.py
   790a68ce96b0e24203b644d396c45292f0c9fbf8a7ab246c5d89d7176a85a63a  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/C0603.kicad_mod
   0144741bcb53f21bf01949f2980e748e9930f7e2c417cb702d040d891936c18a  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/C0805.kicad_mod
   80d839e44e1fec27e04134df338d350a1fe59a4db4ae7f10d5e1beec0ea0bb7c  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/CAP-SMD_BD6.3-L6.6-W6.6-LS7.4-FD.kicad_mod
@@ -106,70 +106,10 @@ kicad-cli의 거버 내보내기·드릴·DRC 결과는 `make_pcb_v1_1.py --kica
 4. 네트 (패드에 이어진 동박으로만 정함)
   격자 0.0100 mm. 회로도 핀 218개 분류: 일치 218
   단선(한 네트가 둘 이상의 동박 섬) 0건, 단락(한 동박 섬에 둘 이상의 네트) 0건
-  동박이 정한 1·2번 순서가 보드 패드의 네트와 반대인 무극성 2핀 부품 30개(무극성 43개 중): C1 C2 C3 C8 C9 C10 C11 C12 C13 C14 C15 C16 C17 C18 C19 F1 F2 F3 L1 R5 R6 R7 R8 R9 R10 R11 R12 R15 R16 R17
-    (무극성 부품은 1·2번에 전기적 의미가 없어 verify_v1_1과 같은 규칙으로 동박이 정하는 쪽을 따라 네트를 정했다.
-     보드 패드의 네트는 #34 그대로라 이 부품들의 패드와 이어진 동박의 네트가 서로 다르다. 아래 목록이 그 결과다. 고치지 않았다.)
-  보드 패드의 네트와 이어진 동박의 네트가 다른 패드 60개:
-    C1.1: 패드 Power, 동박 GND
-    C1.2: 패드 GND, 동박 Power
-    C2.1: 패드 Power, 동박 GND
-    C2.2: 패드 GND, 동박 Power
-    C3.1: 패드 Net-(U2-VCAP), 동박 Power
-    C3.2: 패드 Power, 동박 Net-(U2-VCAP)
-    C8.1: 패드 Net-(U3-BST), 동박 Net-(U3-SW)
-    C8.2: 패드 Net-(U3-SW), 동박 Net-(U3-BST)
-    C9.1: 패드 VDD3V3, 동박 GND
-    C9.2: 패드 GND, 동박 VDD3V3
-    C10.1: 패드 VCC5V, 동박 Net-(U3-FB)
-    C10.2: 패드 Net-(U3-FB), 동박 VCC5V
-    C11.1: 패드 VDD3V3, 동박 GND
-    C11.2: 패드 GND, 동박 VDD3V3
-    C12.1: 패드 GND, 동박 BAT_IN
-    C12.2: 패드 BAT_IN, 동박 GND
-    C13.1: 패드 BAT_IN, 동박 GND
-    C13.2: 패드 GND, 동박 BAT_IN
-    C14.1: 패드 Net-(U3-VCC), 동박 GND
-    C14.2: 패드 GND, 동박 Net-(U3-VCC)
-    C15.1: 패드 Net-(U3-SS), 동박 GND
-    C15.2: 패드 GND, 동박 Net-(U3-SS)
-    C16.1: 패드 VCC5V, 동박 GND
-    C16.2: 패드 GND, 동박 VCC5V
-    C17.1: 패드 GND, 동박 VCC5V
-    C17.2: 패드 VCC5V, 동박 GND
-    C18.1: 패드 GND, 동박 VDD3V3
-    C18.2: 패드 VDD3V3, 동박 GND
-    C19.1: 패드 GND, 동박 VDD3V3
-    C19.2: 패드 VDD3V3, 동박 GND
-    F1.1: 패드 BAT_IN, 동박 Net-(D1-K)
-    F1.2: 패드 Net-(D1-K), 동박 BAT_IN
-    F2.1: 패드 BAT_IN, 동박 Net-(D2-K)
-    F2.2: 패드 Net-(D2-K), 동박 BAT_IN
-    F3.1: 패드 BAT_IN, 동박 Net-(D5-K)
-    F3.2: 패드 Net-(D5-K), 동박 BAT_IN
-    L1.1: 패드 Net-(U3-SW), 동박 VCC5V
-    L1.2: 패드 VCC5V, 동박 Net-(U3-SW)
-    R5.1: 패드 Net-(Q1-G), 동박 Net-(U2-GATE)
-    R5.2: 패드 Net-(U2-GATE), 동박 Net-(Q1-G)
-    R6.1: 패드 Net-(Q2-B), 동박 /TX0
-    R6.2: 패드 /TX0, 동박 Net-(Q2-B)
-    R7.1: 패드 VDD3V3, 동박 /SIGNAL
-    R7.2: 패드 /SIGNAL, 동박 VDD3V3
-    R8.1: 패드 Net-(U3-FB), 동박 VCC5V
-    R8.2: 패드 VCC5V, 동박 Net-(U3-FB)
-    R9.1: 패드 GND, 동박 Net-(U3-FB)
-    R9.2: 패드 Net-(U3-FB), 동박 GND
-    R10.1: 패드 /TXEN, 동박 GND
-    R10.2: 패드 GND, 동박 /TXEN
-    R11.1: 패드 /TX0, 동박 VDD3V3
-    R11.2: 패드 VDD3V3, 동박 /TX0
-    R12.1: 패드 /RX0, 동박 VDD3V3
-    R12.2: 패드 VDD3V3, 동박 /RX0
-    R15.1: 패드 Power, 동박 Power_IN
-    R15.2: 패드 Power_IN, 동박 Power
-    R16.1: 패드 BAT_IN, 동박 Net-(U3-EN)
-    R16.2: 패드 Net-(U3-EN), 동박 BAT_IN
-    R17.1: 패드 Net-(U3-EN), 동박 GND
-    R17.2: 패드 GND, 동박 Net-(U3-EN)
+  동박이 정한 1·2번 순서가 보드 패드의 네트와 반대인 무극성 2핀 부품 0개(무극성 43개 중): 없음
+    (무극성 부품은 1·2번에 전기적 의미가 없어 verify_v1_1과 같은 규칙으로 동박이 정하는 쪽을 따라 네트를 정한다.
+     이슈 #41에서 이 부품들을 CPL 규칙 방향보다 180° 더 돌려 놓아 패드의 1·2번이 동박 순서와 같아졌다. 이 목록과 아래 패드 목록은 0이어야 한다.)
+  보드 패드의 네트와 이어진 동박의 네트가 다른 패드 0개:
   트랙 232개: 네트 붙음 232, 네트 없음 0, 서로 다른 네트가 붙음(단락) 0
   비아 241개: 네트 붙음 241, 네트 없음 0, 서로 다른 네트가 붙음(단락) 0
   존 46개: 네트 붙음 46, 네트 없음 0, 서로 다른 네트가 붙음(단락) 0
@@ -215,6 +155,6 @@ kicad-cli의 거버 내보내기·드릴·DRC 결과는 `make_pcb_v1_1.py --kica
 
 8. 확인 필요
   - 존의 여유·열 간격·최소 폭은 거버에서 추정한 값이다. 원본 Altium 규칙 파일(.RUL)은 없다.
-  - 무극성 2핀 부품의 1·2번: 보드 패드의 네트(#34)는 그대로 두었다. 위 목록의 부품은 패드 번호↔네트를 바꿔야 DRC의 미연결·단락이 없어진다(`--kicad-cli`의 (e) 실험. 후속 이슈).
+  - 무극성 2핀 부품 30개의 1·2번: 이슈 #41에서 CPL 규칙 방향에 180°를 더해 풋프린트를 돌려 놓았다. 패드 위치·동박·마스크·페이스트와 회로도 핀 번호·패드 네트는 그대로이고 패드 번호만 동박 순서와 같아졌다(docs/KICAD_ROUTING_V1.1.md 7절). 위 4절의 바뀐 부품·패드 불일치가 0이어야 한다.
   - KiCad가 존을 다시 채우면 모양이 바뀐다(docs/KICAD_ROUTING_V1.1.md). 이 파일은 원본 채움을 그대로 저장한다.
   - 실제 제작·업로드·주문은 하지 않았다. 보드는 측정한 적이 없는 원본 파일에서 만든 파생 데이터다.

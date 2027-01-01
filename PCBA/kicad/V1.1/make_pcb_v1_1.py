@@ -105,6 +105,14 @@ TOL_VIA = 0.31  # mm, 이 이하 지름의 드릴은 원본 배선용 비아(rou
 
 VIA_DIAMETER = 0.30
 
+# 이슈 #41: 원본 동박이 정한 1·2번 순서가 회로도 핀 번호와 반대인 무극성 2핀 부품 30개(routing_check_report.txt 4절).
+# 이 부품들은 CPL 규칙 방향에 180°를 더해 놓는다. 패드는 풋프린트가 180° 대칭이라 같은 자리에 그대로 놓이고 1·2번만 바뀌므로,
+# 회로도 핀 번호와 패드 네트는 그대로인 채 패드 네트가 원본 동박과 맞는다. 배선·배치 좌표·동박·마스크·페이스트는 변하지 않는다.
+ROT180_REFS = (
+    "C1", "C2", "C3", "C8", "C9", "C10", "C11", "C12", "C13", "C14", "C15", "C16", "C17", "C18", "C19",
+    "F1", "F2", "F3", "L1", "R5", "R6", "R7", "R8", "R9", "R10", "R11", "R12", "R15", "R16", "R17",
+)
+
 
 def uid(*parts):
     return str(uuid.uuid5(uuid.NAMESPACE_URL, f"{NICK}/pcb/" + "/".join(str(p) for p in parts)))
@@ -719,16 +727,76 @@ def pad_node(pad, bottom, a, net, ref_key, idx):
     return n(*head, *out)
 
 
-def part_footprint(ref, cpl_row, comp, nets_by_pin, lib):
-    """CPL 행대로 놓은 부품 풋프린트 노드."""
-    bottom = cpl_row["side"] == "Bottom"
+def board_angle(ref, cpl_row, rot180=None):
+    """풋프린트 방향(도, [0, 360)): CPL 규칙 방향, ROT180_REFS는 거기에 180°를 더한 값(이슈 #41)."""
     a = FP.placed_angle(cpl_row)
+    return (a + 180) % 360 if ref in (ROT180_REFS if rot180 is None else rot180) else a
+
+
+def _pad_signature(pad):
+    """패드의 1·2번 번호를 뺀 모양 정보: 종류·모양·크기·드릴·층·마스크/페이스트 여유·옵션. 위치는 따로 본다."""
+    ch = {c[0]: c for c in pad[4:]}
+    if "primitives" in ch:
+        raise ValueError("custom 패드는 180° 대칭으로 다루지 않음")
+    sig = [pad[2], pad[3]]
+    for k in ("size", "drill", "layers", "remove_unused_layers", "solder_mask_margin", "solder_paste_margin", "options"):
+        sig.append(tuple(ch[k][1:]) if k in ch else None)
+    return tuple(sig)
+
+
+def symmetry_problems(lib):
+    """라이브러리 풋프린트(.kicad_mod 노드)가 원점 기준 180° 대칭인가: 문제 목록.
+
+    모든 패드 (x, y)에 같은 모양의 패드가 (−x, −y)에 있어야 하고, 번호 있는 패드는 정확히 1·2번 둘이며 서로 짝이어야 한다.
+    패드 각도가 있으면(회전 패드) 거부한다. 코트야드(fp_rect)도 원점 대칭이어야 위치가 변하지 않는다.
+    """
+    problems = []
+    pads = CS.kids(lib, "pad")
+    numbered = [p for p in pads if p[1] != ""]
+    if sorted(p[1] for p in numbered) != ["1", "2"]:
+        problems.append(f"번호 있는 패드가 1·2번 둘이 아님: {sorted(p[1] for p in numbered)}")
+    geo = []
+    for p in pads:
+        at = CS.kid(p, "at")
+        if len(at) > 3 and float(at[3]) % 360 != 0:
+            problems.append(f"패드 {p[1]!r}: 각도가 있는 패드")
+        try:
+            geo.append((round(float(at[1]), 6), round(float(at[2]), 6), _pad_signature(p), p[1]))
+        except ValueError as e:
+            problems.append(f"패드 {p[1]!r}: {e}")
+            geo.append((round(float(at[1]), 6), round(float(at[2]), 6), None, p[1]))
+    for i, (x, y, sig, num_) in enumerate(geo):
+        mates = [j for j, (x2, y2, sig2, _n2) in enumerate(geo) if (round(-x, 6) + 0.0, round(-y, 6) + 0.0) == (x2 + 0.0, y2 + 0.0) and sig2 == sig and sig is not None]
+        if not mates:
+            problems.append(f"패드 {num_!r} ({x:g}, {y:g})의 180° 짝(−x, −y, 같은 모양·층·여유)이 없음")
+        elif numbered and num_ != "" and not any(geo[j][3] != num_ and geo[j][3] != "" for j in mates):
+            problems.append(f"패드 {num_!r}의 짝이 같은 번호임")
+    for r in CS.kids(lib, "fp_rect"):
+        d = {c[0]: c for c in r[1:]}
+        s, e = d["start"], d["end"]
+        xs = sorted((round(float(s[1]), 6), round(float(e[1]), 6)))
+        ys = sorted((round(float(s[2]), 6), round(float(e[2]), 6)))
+        if abs(xs[0] + xs[1]) > 1e-6 or abs(ys[0] + ys[1]) > 1e-6:
+            problems.append(f"fp_rect ({xs[0]:g}, {ys[0]:g})~({xs[1]:g}, {ys[1]:g})가 원점 대칭이 아님")
+    return problems
+
+
+def part_footprint(ref, cpl_row, comp, nets_by_pin, lib, rot180=None):
+    """CPL 행대로 놓은 부품 풋프린트 노드. ROT180_REFS는 방향에 180°를 더한다(이슈 #41)."""
+    bottom = cpl_row["side"] == "Bottom"
+    rot180 = ROT180_REFS if rot180 is None else rot180
+    a = board_angle(ref, cpl_row, rot180)
     a = a - 360 if a > 180 else a  # KiCad는 각도를 (−180, 180]로 쓴다
+    a_txt = FP.placed_angle(cpl_row)  # 글자는 180° 돌리지 않는다: 글자 방향은 CPL 규칙 방향 그대로
+    a_txt = a_txt - 360 if a_txt > 180 else a_txt
     kx, ky = to_kicad(gmm(cpl_row["x"]), gmm(cpl_row["y"]))
     layer = "B.Cu" if bottom else "F.Cu"
     props = {p[1]: p for p in CS.kids(lib, "property")}
     ref_at = (float(CS.kid(props["Reference"], "at")[1]), float(CS.kid(props["Reference"], "at")[2]))
     val_at = (float(CS.kid(props["Value"], "at")[1]), float(CS.kid(props["Value"], "at")[2]))
+    if ref in rot180:
+        # 풋프린트를 180° 돌리면 글자의 로컬 위치도 돌아간다. 실크 글자가 제자리에 있도록 로컬 위치의 부호를 바꾼다.
+        ref_at, val_at = (-ref_at[0], -ref_at[1]), (-val_at[0], -val_at[1])
     node = [
         "footprint", Q(comp["footprint"]),
         n("layer", Q(layer)),
@@ -736,13 +804,13 @@ def part_footprint(ref, cpl_row, comp, nets_by_pin, lib):
         n("at", num(kx), num(ky), *([str(a)] if a else [])),
         n("descr", Q(CS.kid(lib, "descr")[1])),
         n("tags", Q(CS.kid(lib, "tags")[1])),
-        text_prop("Reference", ref, ref_at, "F.SilkS", bottom, a, (ref, "ref")),
-        text_prop("Value", comp["value"], val_at, "F.Fab", bottom, a, (ref, "value")),
-        text_prop("Datasheet", comp["fields"].get("Datasheet", ""), (0, 0), "F.Fab", bottom, a, (ref, "datasheet"), hide=True, size=1.27, thick=0),
-        text_prop("Description", comp["description"], (0, 0), "F.Fab", bottom, a, (ref, "description"), hide=True, size=1.27, thick=0),
+        text_prop("Reference", ref, ref_at, "F.SilkS", bottom, a_txt, (ref, "ref")),
+        text_prop("Value", comp["value"], val_at, "F.Fab", bottom, a_txt, (ref, "value")),
+        text_prop("Datasheet", comp["fields"].get("Datasheet", ""), (0, 0), "F.Fab", bottom, a_txt, (ref, "datasheet"), hide=True, size=1.27, thick=0),
+        text_prop("Description", comp["description"], (0, 0), "F.Fab", bottom, a_txt, (ref, "description"), hide=True, size=1.27, thick=0),
         # 회로도의 그 밖의 필드(Altium에서 가져온 PUBLISHED 등)도 KiCad가 "회로도에서 업데이트"할 때처럼 숨은 속성으로 둔다.
         # DRC 회로도 일치 검사(footprint_symbol_field_mismatch)가 이 필드의 유무를 본다.
-        *[text_prop(k_, v_, (0, 0), "F.Fab", bottom, a, (ref, "field", k_), hide=True, size=1.27, thick=0)
+        *[text_prop(k_, v_, (0, 0), "F.Fab", bottom, a_txt, (ref, "field", k_), hide=True, size=1.27, thick=0)
           for k_, v_ in sorted(comp["fields"].items()) if k_ not in ("Footprint", "Datasheet", "Description", "Reference", "Value")],
         n("path", Q("/" + comp["path"])),
         n("sheetname", Q(comp["sheetname"])),
@@ -807,7 +875,7 @@ def mounting_footprints():
     return out
 
 
-def build_board(snap, cpl, libs, loop, window, routing=()):
+def build_board(snap, cpl, libs, loop, window, routing=(), rot180=None):
     parts = []
     for ref in sorted(cpl, key=V.natural_key):
         comp = snap["components"][ref]
@@ -817,7 +885,7 @@ def build_board(snap, cpl, libs, loop, window, routing=()):
                 if r == ref:
                     nets_by_pin[pin] = (e["name"], pf, pt)
         name = comp["footprint"].split(":", 1)[1]
-        parts.append(part_footprint(ref, cpl[ref], comp, nets_by_pin, libs[name]))
+        parts.append(part_footprint(ref, cpl[ref], comp, nets_by_pin, libs[name], rot180))
     # KiCad가 쓰는 순서: 설정, 풋프린트, 그래픽(Edge.Cuts), 보드 수준 embedded_fonts
     body = [header_text(), setup_text()]
     body += [emit(e, 1) for e in mounting_footprints()]
@@ -1056,8 +1124,10 @@ def check_placement(rec, cpl_row):
     want_layer = "B.Cu" if cpl_row["side"] == "Bottom" else "F.Cu"
     if rec["layer"] != want_layer:
         problems.append(f"면 {rec['layer']} ≠ CPL {cpl_row['side']}")
-    if round(rec["a"]) % 360 != FP.placed_angle(cpl_row):
-        problems.append(f"방향 {rec['a']:g} ≠ 규칙 {FP.placed_angle(cpl_row)} (CPL {cpl_row['rot']}, {cpl_row['side']})")
+    want_a = board_angle(rec["ref"], cpl_row)  # CPL 규칙 방향, ROT180_REFS는 +180°(이슈 #41)
+    if round(rec["a"]) % 360 != want_a:
+        extra = " +180° (#41)" if rec["ref"] in ROT180_REFS else ""
+        problems.append(f"방향 {rec['a']:g} ≠ 규칙{extra} {want_a} (CPL {cpl_row['rot']}, {cpl_row['side']})")
     return problems
 
 
@@ -1139,6 +1209,53 @@ def outline_check(model, gm1_text, gm_text):
 # --------------------------------------------------------------------------
 # 점검 보고서
 # --------------------------------------------------------------------------
+def pad_geometry_set(rec):
+    """풋프린트의 패드 절대 형상 집합(핀 번호 제외): 위치·크기·모양·종류·드릴·층·마스크/페이스트 여유."""
+    return sorted(
+        (round(p["x"], 4) + 0.0, round(p["y"], 4) + 0.0, round(p["w"], 4), round(p["h"], 4), p["shape"], p["type"], str(p["drill"]), tuple(p["layers"]),
+         round(p["mask_margin"], 4), round(p["paste_margin"], 4))
+        for p in rec["pads"]
+    )
+
+
+def rot180_check(cpl, snap, libs, model, model_plain, rot180=None):
+    """ROT180_REFS 보호 검사: (문제 목록, 보고용 자료).
+
+    1) 목록의 부품은 모두 무극성(V.NONPOLAR) 풋프린트, 2) 쓰이는 풋프린트는 180° 대칭,
+    3) 다시 읽은 패드 절대 형상이 돌리지 않은 배치(model_plain)와 같다(핀 번호만 바뀜).
+    """
+    problems = []
+    rot180 = ROT180_REFS if rot180 is None else rot180
+    missing = sorted(set(rot180) - set(cpl))
+    if missing or len(set(rot180)) != len(rot180):
+        problems.append(f"ROT180_REFS에 CPL에 없거나 겹치는 부품이 있음: {missing}")
+    refs = [r_ for r_ in rot180 if r_ in cpl]
+    polar = [f"{r_}({cpl[r_]['footprint']})" for r_ in refs if cpl[r_]["footprint"] not in V.NONPOLAR]
+    if polar:
+        problems.append(f"극성 부품은 돌리지 않음: {', '.join(polar)}")
+    fps = sorted({cpl[r_]["footprint"] for r_ in refs})
+    asym = []
+    for name in fps:
+        if name not in libs:
+            problems.append(f"{name}: 라이브러리에 없음")
+            continue
+        for pr_ in symmetry_problems(libs[name]):
+            asym.append(name)
+            problems.append(f"{name}: 180° 대칭 아님: {pr_}")
+    cur = {f["ref"]: f for f in model["footprints"] if not f["board_only"]}
+    plain = {f["ref"]: f for f in model_plain["footprints"] if not f["board_only"]}
+    same = 0
+    for ref in sorted(cur, key=V.natural_key):
+        if ref not in plain or pad_geometry_set(cur[ref]) != pad_geometry_set(plain[ref]):
+            problems.append(f"{ref}: 패드 절대 형상이 돌리지 않은 배치와 다름")
+        elif ref in refs:
+            same += 1
+    swapped_pins = sum(1 for r_ in refs if r_ in cur and r_ in plain and
+                       {(p["x"], p["y"]): p["pin"] for p in cur[r_]["pads"]} != {(p["x"], p["y"]): p["pin"] for p in plain[r_]["pads"]})
+    info = {"refs": refs, "fps": fps, "asym": sorted(set(asym)), "same": same, "pins_swapped": swapped_pins}
+    return problems, info
+
+
 def input_files():
     gerbers = [GERBER_DIR / f"{PREFIX}.{e}" for e in ("GTL", "G1", "G2", "GBL", "GTS", "GBS", "GTP", "GBP", "GM", "GM1")]
     gerbers += [GERBER_DIR / f"{PREFIX}-RoundHoles-Plated.TXT", GERBER_DIR / f"{PREFIX}-SlotHoles-Plated.TXT"]
@@ -1155,7 +1272,7 @@ def fmt_row(r):
     return f"  {r['ref']:<5} 패드 {r['n']:>2}  구리 {r['cu']:>2}/{r['n']:<2} 마스크 {r['mask']:>2}  관통 {r['th']:>2} 드릴 {r['drill']:>2} 반대면 {r['other']:>2}  최대 위치차 {r['pos']:.4f} 크기차 {r['size']:.4f}"
 
 
-def build_report(model, snap, cpl, layers, gm1_text, gm_text):
+def build_report(model, snap, cpl, layers, gm1_text, gm_text, rot_info=None):
     L = []
     w = L.append
     w("ArduinoUnoQV1.1.kicad_pcb 점검 보고서 (이슈 #34 배치·#36 배선, make_pcb_v1_1.py가 만듦)")
@@ -1209,9 +1326,21 @@ def build_report(model, snap, cpl, layers, gm1_text, gm_text):
         tot["pads"] += r["n"]
         pos_max, size_max = max(pos_max, r["pos"]), max(size_max, r["size"])
         pad_bad += [f"{ref}: {p}" for p in r["problems"]]
-    w(f"  CPL 위치·면·방향이 다른 부품: {len(place_bad)}개")
+    w(f"  CPL 위치·면·방향이 다른 부품: {len(place_bad)}개 (방향은 규칙 방향, 아래 180° 더한 부품만 +180°를 허용)")
     for p in place_bad:
         w("    - " + p)
+    if rot_info is not None:
+        w(f"  CPL 규칙 방향에 180°를 더해 놓은 무극성 2핀 부품 {len(rot_info['refs'])}개 (이슈 #41, 동박이 정한 1·2번 순서에 맞춤; 극성 부품은 돌리지 않음):")
+        w("    참조   면      CPL 회전  KiCad 방향  풋프린트")
+        for ref in rot_info["refs"]:
+            if ref in by_ref:
+                rc = cpl[ref]
+                w(f"    {ref:<6} {rc['side']:<7} {rc['rot']:>8g}  {by_ref[ref]['a']:>10g}  {rc['footprint']}")
+        w(f"  180° 대칭 검사(풋프린트 {len(rot_info['fps'])}종: {', '.join(rot_info['fps'])}; 패드 모양·크기·층·마스크/페이스트 여유가 원점 대칭, 코트야드 대칭): "
+          + ("180° 대칭 아님: " + ", ".join(rot_info["asym"]) if rot_info["asym"] else "180° 대칭 아님: 없음"))
+        w(f"  돌린 부품 {rot_info['same']}/{len(rot_info['refs'])}개의 패드 절대 위치·크기·모양·층·마스크/페이스트 여유가 돌리지 않은 배치와 같음(1·2번 번호만 서로 바뀐 부품 {rot_info['pins_swapped']}개)")
+        if rot_info["asym"] or rot_info["same"] != len(rot_info["refs"]):
+            problems.append("180° 더한 부품의 대칭·패드 형상 검사가 통과하지 않음")
     w(f"  패드 {tot['pads']}개: 구리 일치 {tot['cu']}, 마스크 일치 {tot['mask']}, 페이스트 일치 {tot['paste']} (층이 있는 패드), "
       f"관통홀 {tot['th']}개 중 드릴 일치 {tot['drill']}, 반대면 구리 일치 {tot['other']}, 페이스트 전용 패드 일치 {tot['paste_only']}, custom 윤곽 마스크 일치 {tot['poly']}")
     w(f"  구리 플래시와의 최대 위치차 {pos_max:.4f} mm, 최대 크기차 {size_max:.4f} mm")
@@ -1319,6 +1448,7 @@ def build_report(model, snap, cpl, layers, gm1_text, gm_text):
     w("  - Q3 탭(2번)의 구리 윤곽은 마스크 개구에서 추정한 값이다(원본 구리가 구리 풀에 묻혀 있음).")
     w("  - 유전체 두께 분할(프리프레그 0.2 / 코어 1.075 / 프리프레그 0.2 mm)은 가정이다. 생산공정 문서는 4층·1.6 mm·외층 1 oz·내층 0.5 oz만 정한다. 구리 두께는 1 oz≈0.035, 0.5 oz≈0.0175 mm로 가정했다.")
     w("  - 원본 보드의 비아(Ø0.3 드릴 241개)와 배선은 이슈 #36에서 옮겼다. 배선 점검은 routing_check_report.txt.")
+    w("  - 무극성 2핀 부품 30개는 KiCad 방향이 CPL 규칙 방향보다 180° 더 돌아 있다(1·2번 순서만 동박에 맞춘 것, 패드 위치·동박·마스크·페이스트는 그대로). CPL 대비 회전 관계를 쓰는 배치 파일에는 이 30개의 회전이 180° 다르다(docs/KICAD_PCB_V1.1.md).")
     w("  - 고정 구멍과 DC1 위치 결정 구멍은 라이브러리에 없는 보드 전용 풋프린트이며, DRC가 라이브러리 경고를 낼 수 있다.")
     w("  - 실제 제작·업로드·주문은 하지 않았다. 보드는 측정한 적이 없는 원본 파일에서 만든 파생 데이터다.")
     return "\n".join(L) + "\n", problems
@@ -1348,17 +1478,21 @@ def build_all(layers=None):
     loop = order_loop(gerber_segments(gm1_text, OUTLINE_APERTURE))
     window = window_rect(gm_text)
     base = build_board(snap, cpl, libs, loop, window)
+    plain = build_board(snap, cpl, libs, loop, window, rot180=())  # 180° 더하기 없이 CPL 규칙대로만 놓은 같은 보드(패드 형상 비교용)
+    rot_problems, rot_info = rot180_check(cpl, snap, libs, read_pcb(base), read_pcb(plain))
+    if rot_problems:
+        raise SystemExit("ROT180_REFS 검사 실패 (이슈 #41):\n  " + "\n  ".join(rot_problems[:20]))
     rt = R.build(read_pcb(base), snap, cpl)  # 네트는 배선 없는 보드의 패드(#34에서 확인한 것)에 이어진 동박으로 정한다
     board = build_board(snap, cpl, libs, loop, window, R.routing_nodes(rt))
     model = read_pcb(board)
     rb = R.read_routing(board)
-    report, problems = build_report(model, snap, cpl, layers, gm1_text, gm_text)
+    report, problems = build_report(model, snap, cpl, layers, gm1_text, gm_text, rot_info)
     diff = R.copper_diff(rt, model, rb)
     inputs = [(hashlib.sha256(p.read_bytes()).hexdigest(), rel(p)) for p in input_files()]
     rreport, rproblems = R.build_report(rt, model, rb, diff, inputs, snap, cpl)
     rproblems += [f"파일에서 다시 읽은 배선이 만든 자료와 다름: {d}" for d in R.compare_readback(rt, rb)]
     files = {PCB.name: board, REPORT.name: report, ROUTING_REPORT.name: rreport}
-    ctx = {"cpl": cpl, "libs": libs, "loop": loop, "window": window}
+    ctx = {"cpl": cpl, "libs": libs, "loop": loop, "window": window, "rot": rot_info}
     return files, problems + [f"[배선] {p}" for p in rproblems], model, snap, cpl, layers, rt, rb, diff, ctx
 
 
@@ -1446,16 +1580,8 @@ def print_drc(data, label, tag="(d)", parity=True):
                 rng = f" [제약 {min(p_[0] for p_ in pairs):g}~{max(p_[0] for p_ in pairs):g} mm, 실제값 {min(p_[1] for p_ in pairs):g}~{max(p_[1] for p_ in pairs):g} mm]"
             print(f"      [{sev}] {typ} {len(items)}건{rng}: {', '.join(shown)[:110]}; 예: {names[:130]}")
     print("    DRC가 끈 검사(ignored_checks): " + (", ".join(c_["key"] for c_ in data.get("ignored_checks", [])) or "없음"))
-
-
-def build_swapped_board(ctx, snap, rt):
-    """동박이 정한 1·2번 순서에 맞춰 무극성 부품 패드의 네트를 서로 바꾼 임시 보드 텍스트(참고 실험용)."""
-    swapped = set(rt["netting"].swapped)
-    alt = {"components": snap["components"], "nets": {}}
-    for name, e in snap["nets"].items():
-        nodes = [[r, ({"1": "2", "2": "1"}.get(pin, pin) if r in swapped else pin), pf, pt] for r, pin, pf, pt in e["nodes"]]
-        alt["nets"][name] = dict(e, nodes=nodes)
-    return build_board(alt, ctx["cpl"], ctx["libs"], ctx["loop"], ctx["window"], R.routing_nodes(rt))
+    return {"unconnected": counts.get("unconnected_items", 0), "shorting": counts.get("shorting_items", 0),
+            "parity": len(data.get("schematic_parity", [])) if parity else 0}
 
 
 def kicad_cli_check(files, model, snap, cpl, layers, rt, ctx):
@@ -1587,7 +1713,7 @@ def kicad_cli_check(files, model, snap, cpl, layers, rt, ctx):
             by = {r_["Ref"]: r_ for r_ in rows}
             miss = sorted(set(cpl) - set(by))
             extra = sorted(set(by) - set(cpl))
-            bad_xy, bad_side, rot_rel = [], [], {}
+            bad_xy, bad_side, rot_rel, odd = [], [], {}, []
             for ref, c in cpl.items():
                 if ref not in by:
                     continue
@@ -1596,12 +1722,18 @@ def kicad_cli_check(files, model, snap, cpl, layers, rt, ctx):
                     bad_xy.append(f"{ref}: ({r_['PosX']}, {r_['PosY']}) ≠ ({gmm(c['x'])}, {gmm(c['y'])})")
                 if r_["Side"].lower() != c["side"].lower():
                     bad_side.append(ref)
-                key = (c["side"], (float(r_["Rot"]) - c["rot"]) % 360)
+                rel_ = (float(r_["Rot"]) - c["rot"]) % 360
+                key = (c["side"], rel_)
                 rot_rel[key] = rot_rel.get(key, 0) + 1
-            good = not (miss or extra or bad_xy or bad_side)
+                if rel_ != (180 if c["side"] == "Bottom" else 0):  # 일반 규칙: Top 0°, Bottom 180°
+                    odd.append(ref)
+            odd_ok = sorted(odd, key=V.natural_key) == sorted(ROT180_REFS, key=V.natural_key)
+            good = not (miss or extra or bad_xy or bad_side) and odd_ok
             failures += not good
             print(f"(c) 배치 파일: 부품 {len(rows)}개(CPL 78개), 없는 것 {miss}, 더 있는 것 {extra}, 좌표 불일치 {len(bad_xy)}, 면 불일치 {len(bad_side)} {'— 통과' if good else '— 실패 ' + str(bad_xy[:3])}")
             print("    회전 관계(KiCad Rot − CPL 회전, mod 360): " + ", ".join(f"{s} {d:g}°: {c_}개" for (s, d), c_ in sorted(rot_rel.items())))
+            print(f"    일반 규칙(Top 0°, Bottom 180°)과 다른 부품 {len(odd)}개(이슈 #41의 180° 더한 부품 {len(ROT180_REFS)}개와 {'같음' if odd_ok else '다름 — 실패'}): "
+                  + " ".join(sorted(odd, key=V.natural_key)))
         # (d) DRC (회로도 일치 검사 포함), 존 다시 채우기 없이와 있이. 모든 항목을 나열하고 남은 것은 그대로 적는다
         for refill in (False, True):
             drc = tmp / f"drc_{int(refill)}.json"
@@ -1612,33 +1744,29 @@ def kicad_cli_check(files, model, snap, cpl, layers, rt, ctx):
                 failures += 1
                 print(f"(d) DRC 실행 실패({label}): {(r.stderr or r.stdout).strip()[:300]}")
                 continue
-            print_drc(json.loads(drc.read_text(encoding="utf-8")), label)
-        # (e) 참고 실험: 동박이 정한 1·2번 순서대로 무극성 부품의 패드 네트를 바꾼 임시 보드(저장하지 않음)
-        alt = build_swapped_board(ctx, snap, rt)
-        alt_dir = tmp / "alt"
-        alt_dir.mkdir()
-        copy_project(alt_dir, alt)
-        drc = alt_dir / "drc.json"
-        FP.run_cli([exe, "pcb", "drc", "--severity-all", "--format", "json", "-o", str(drc), str(alt_dir / PCB.name)], alt_dir)
-        if drc.is_file():
-            print(f"(e) 참고 실험: 무극성 부품 {len(rt['netting'].swapped)}개의 1·2번 패드 네트를 서로 바꾼 임시 보드(저장하지 않음, 회로도 일치 검사는 이 보드가 회로도와 달라 뺌)")
-            print_drc(json.loads(drc.read_text(encoding="utf-8")), "저장된 채움 그대로, 패드 네트를 바꾼 임시 보드", tag="(e)", parity=False)
-        else:
-            print("(e) 임시 보드의 DRC 실행 실패")
-        # (f) KiCad가 파일을 불러올 때 패드에 이어진 트랙·비아의 네트를 패드의 네트로 바꾸는지: pcb upgrade 전후 비교
-        for n_up, (tag, text) in enumerate((("이 보드", files[PCB.name]), ("패드 네트를 바꾼 임시 보드", alt))):
-            up = tmp / f"up_{n_up}"
-            up.mkdir()
-            copy_project(up, text)
-            FP.run_cli([exe, "pcb", "upgrade", "--force", str(up / PCB.name)], up)
-            a_, b_ = R.read_routing(text), R.read_routing((up / PCB.name).read_text(encoding="utf-8"))
-            kb = {(sg["layer"], tuple(round(c, 4) for c in sg["p"] + sg["q"])): sg["net"] for sg in b_["segments"]}
-            seg_ch = sum(1 for sg in a_["segments"] if kb.get((sg["layer"], tuple(round(c, 4) for c in sg["p"] + sg["q"]))) != sg["net"])
-            vb = {tuple(round(c, 4) for c in v_["at"]): v_["net"] for v_ in b_["vias"]}
-            via_ch = sum(1 for v_ in a_["vias"] if vb.get(tuple(round(c, 4) for c in v_["at"])) != v_["net"])
-            zb_ = sorted((z_["layer"], z_["net"] or "") for z_ in b_["zones"])
-            zone_ch = 0 if zb_ == sorted((z_["layer"], z_["net"] or "") for z_ in a_["zones"]) else 1
-            print(f"(f) KiCad가 불러오며 네트를 바꾼 항목({tag}, pcb upgrade 전후): 트랙 {seg_ch}개, 비아 {via_ch}개, 존 {'있음' if zone_ch else '없음'}")
+            cnt = print_drc(json.loads(drc.read_text(encoding="utf-8")), label)
+            bad_cnt = {k_: v_ for k_, v_ in cnt.items() if v_}
+            if refill:  # 다시 채운 존은 원본 채움과 모양이 달라 참고로만 나열한다(docs/KICAD_ROUTING_V1.1.md 8절)
+                print(f"      (참고) 다시 채운 존의 미연결·단락·회로도 불일치: {cnt} — 저장된 보드의 판정이 아님")
+            else:
+                failures += bool(bad_cnt)
+                print(f"      미연결·단락·회로도 불일치 {'모두 0 — 통과' if not bad_cnt else str(bad_cnt) + ' — 실패'} (그 밖의 DRC 종류는 나열만 한다: 설계 규칙은 이슈 #38)")
+        # (f) KiCad가 파일을 불러올 때 패드에 이어진 트랙·비아의 네트를 패드의 네트로 바꾸는지: pcb upgrade 전후 비교(0이어야 함)
+        up = tmp / "up"
+        up.mkdir()
+        text = files[PCB.name]
+        copy_project(up, text)
+        FP.run_cli([exe, "pcb", "upgrade", "--force", str(up / PCB.name)], up)
+        a_, b_ = R.read_routing(text), R.read_routing((up / PCB.name).read_text(encoding="utf-8"))
+        kb = {(sg["layer"], tuple(round(c, 4) for c in sg["p"] + sg["q"])): sg["net"] for sg in b_["segments"]}
+        seg_ch = sum(1 for sg in a_["segments"] if kb.get((sg["layer"], tuple(round(c, 4) for c in sg["p"] + sg["q"]))) != sg["net"])
+        vb = {tuple(round(c, 4) for c in v_["at"]): v_["net"] for v_ in b_["vias"]}
+        via_ch = sum(1 for v_ in a_["vias"] if vb.get(tuple(round(c, 4) for c in v_["at"])) != v_["net"])
+        zb_ = sorted((z_["layer"], z_["net"] or "") for z_ in b_["zones"])
+        zone_ch = 0 if zb_ == sorted((z_["layer"], z_["net"] or "") for z_ in a_["zones"]) else 1
+        good = not (seg_ch or via_ch or zone_ch)
+        failures += not good
+        print(f"(f) KiCad가 불러오며 네트를 바꾼 항목(pcb upgrade 전후): 트랙 {seg_ch}개, 비아 {via_ch}개, 존 {'있음' if zone_ch else '없음'} {'— 통과' if good else '— 실패'}")
     print("kicad-cli 확인 " + ("모두 통과" if failures == 0 else f"실패 {failures}건"))
     return 1 if failures else 0
 
@@ -1667,6 +1795,32 @@ SYN_MOD = """(footprint "T"
 	(fp_rect (start -1 -1) (end 4 3) (stroke (width 0.05) (type solid)) (fill no) (layer "F.CrtYd"))
 	(pad "1" smd rect (at 1 2) (size 1 0.5) (layers "F.Cu" "F.Mask" "F.Paste") (solder_mask_margin 0.1) (solder_paste_margin 0))
 	(pad "2" smd rect (at 3 -1) (size 0.8 0.4) (layers "F.Cu" "F.Mask" "F.Paste") (solder_mask_margin 0.1) (solder_paste_margin 0))
+	(embedded_fonts no)
+)
+"""
+
+
+SYM_MOD = """(footprint "SYM"
+	(version 20260206)
+	(generator "x")
+	(layer "F.Cu")
+	(descr "d")
+	(tags "t")
+	(property "Reference" "REF**"
+		(at 0 -1.7 0)
+		(layer "F.SilkS")
+		(effects (font (size 1 1) (thickness 0.15)))
+	)
+	(property "Value" "SYM"
+		(at 0 1.9 0)
+		(layer "F.Fab")
+		(effects (font (size 1 1) (thickness 0.15)))
+	)
+	(attr smd)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_rect (start -2 -1) (end 2 1) (stroke (width 0.05) (type solid)) (fill no) (layer "F.CrtYd"))
+	(pad "1" smd rect (at -1 0) (size 1 0.5) (layers "F.Cu" "F.Mask" "F.Paste") (solder_mask_margin 0.1) (solder_paste_margin 0))
+	(pad "2" smd rect (at 1 0) (size 1 0.5) (layers "F.Cu" "F.Mask" "F.Paste") (solder_mask_margin 0.1) (solder_paste_margin 0))
 	(embedded_fonts no)
 )
 """
@@ -1797,6 +1951,61 @@ def self_test():
     expect(any("창" in p_ for p_ in probs_), f"어긋난 창을 잡아야 함: {probs_}")
     _, probs_ = outline_check(read_pcb(_minimal_pcb("".join(emit(e, 1) for e in edge_nodes(loop[:3], win)))), g, gm_syn)
     expect(any("닫힌" in p_ or "경계 상자" in p_ for p_ in probs_), f"열린 외곽선을 잡아야 함: {probs_}")
+
+    # 7. 이슈 #41: 무극성 2핀 부품에 180°를 더한 배치
+    sym = parse_q(SYM_MOD)
+    expect(symmetry_problems(sym) == [], f"대칭 합성 풋프린트는 문제가 없어야 함: {symmetry_problems(sym)}")
+    expect(bool(symmetry_problems(lib)), "비대칭 SYN_MOD는 180° 대칭 검사에서 걸려야 함")
+    for name_, mod_ in (("모양이 다른 패드", SYM_MOD.replace('(size 1 0.5) (layers "F.Cu" "F.Mask" "F.Paste") (solder_mask_margin 0.1)', '(size 1 0.6) (layers "F.Cu" "F.Mask" "F.Paste") (solder_mask_margin 0.1)', 1)),
+                        ("마스크 여유가 다름", SYM_MOD.replace("(solder_mask_margin 0.1)", "(solder_mask_margin 0.2)", 1)),
+                        ("패드가 어긋남", SYM_MOD.replace("(at -1 0)", "(at -1 0.1)", 1)),
+                        ("코트야드 비대칭", SYM_MOD.replace("(start -2 -1)", "(start -2.5 -1)", 1))):
+        expect(bool(symmetry_problems(parse_q(mod_))), f"대칭 검사가 '{name_}'를 잡아야 함")
+    comp_s = dict(comp, footprint=f"{NICK}:SYM")
+    nets_s = {"1": ("N1", "", ""), "2": ("N2", "", "")}
+    for side, rot in (("Top", 0), ("Top", 90), ("Bottom", 0), ("Bottom", 180), ("Bottom", 270), ("Top", 270)):
+        row = {"x": 123400, "y": 56700, "side": side, "rot": rot}
+        plain = read_pcb(_minimal_pcb(emit(part_footprint("C1", row, comp_s, nets_s, sym, rot180=()), 1)))["footprints"][0]
+        turned = read_pcb(_minimal_pcb(emit(part_footprint("C1", row, comp_s, nets_s, sym), 1)))["footprints"][0]
+        expect(pad_geometry_set(plain) == pad_geometry_set(turned), f"{side} {rot}°: 180° 더해도 패드 절대 형상이 같아야 함")
+        pin_at = lambda rec_: {p_["pin"]: (round(p_["x"], 4), round(p_["y"], 4)) for p_ in rec_["pads"]}
+        expect(pin_at(plain)["1"] == pin_at(turned)["2"] and pin_at(plain)["2"] == pin_at(turned)["1"], f"{side} {rot}°: 1·2번 패드가 서로 자리를 바꿔야 함")
+        expect(round(turned["a"]) % 360 == (FP.placed_angle(row) + 180) % 360, f"{side} {rot}°: 풋프린트 방향이 CPL 규칙 + 180°여야 함: {turned['a']}")
+        expect(check_placement(turned, row) == [], f"{side} {rot}°: 목록의 부품은 CPL 규칙 + 180°를 받아들여야 함: {check_placement(turned, row)}")
+        expect(bool(check_placement(plain, row)), f"{side} {rot}°: 목록의 부품이 CPL 규칙 방향 그대로면 잡아야 함")
+        unlisted = dict(turned, ref="T1")
+        expect(bool(check_placement(unlisted, row)), f"{side} {rot}°: 목록에 없는 부품의 +180°는 잡아야 함")
+        # 글자(Reference·Value) 절대 위치는 그대로
+        for rec_pair in (("Reference", "Value"),):
+            for key in rec_pair:
+                pos_ = []
+                for rot_set in ((), None):
+                    node = emit(part_footprint("C1", row, comp_s, nets_s, sym, rot180=rot_set), 1)
+                    root_ = CS.parse_sexp(_minimal_pcb(node))
+                    fp_ = CS.kid(root_, "footprint")
+                    at_f = CS.kid(fp_, "at")
+                    fa = float(at_f[3]) if len(at_f) > 3 else 0.0
+                    pr_ = next(q for q in CS.kids(fp_, "property") if q[1] == key)
+                    lx, ly = float(CS.kid(pr_, "at")[1]), float(CS.kid(pr_, "at")[2])
+                    ox, oy = rot_local(lx, ly, fa)
+                    pos_.append((round(float(at_f[1]) + ox, 4) + 0.0, round(float(at_f[2]) + oy, 4) + 0.0, str(CS.kid(pr_, "at")[3]) if len(CS.kid(pr_, "at")) > 3 else "0"))
+                expect(pos_[0] == pos_[1], f"{side} {rot}°: {key} 글자의 절대 위치·방향이 그대로여야 함: {pos_}")
+    # 극성 부품(목록에 넣으면 안 되는 풋프린트)은 거부
+    fake_cpl = {"C1": {"x": 0, "y": 0, "side": "Top", "rot": 0, "footprint": "SYM"}}
+    fake_model = read_pcb(_minimal_pcb(emit(part_footprint("C1", fake_cpl["C1"], comp_s, nets_s, sym), 1)))
+    probs_, _info = rot180_check(fake_cpl, None, {"SYM": sym}, fake_model, fake_model, rot180=("C1",))
+    expect(any("극성" in p_ for p_ in probs_), f"NONPOLAR가 아닌 풋프린트는 거부해야 함: {probs_}")
+    nonpolar_fp = sorted(V.NONPOLAR)[0]
+    fake_cpl["C1"]["footprint"] = nonpolar_fp
+    probs_, _info = rot180_check(fake_cpl, None, {nonpolar_fp: sym}, fake_model, fake_model, rot180=("C1",))
+    expect(probs_ == [], f"NONPOLAR 대칭 풋프린트는 통과해야 함: {probs_}")
+    probs_, _info = rot180_check(fake_cpl, None, {nonpolar_fp: lib}, fake_model, fake_model, rot180=("C1",))
+    expect(any("180° 대칭 아님" in p_ for p_ in probs_), f"비대칭 풋프린트는 거부해야 함: {probs_}")
+    plain_m = read_pcb(_minimal_pcb(emit(part_footprint("C1", fake_cpl["C1"], comp_s, nets_s, sym, rot180=()), 1)))
+    shifted_m = read_pcb(_minimal_pcb(emit(part_footprint("C1", fake_cpl["C1"], comp_s, nets_s, sym, rot180=()), 1).replace("(at -1 0", "(at -1.3 0", 1)))
+    probs_, _info = rot180_check(fake_cpl, None, {nonpolar_fp: sym}, shifted_m, plain_m, rot180=("C1",))
+    expect(any("절대 형상" in p_ for p_ in probs_), f"패드 형상이 달라지면 잡아야 함: {probs_}")
+    expect(len(ROT180_REFS) == 30 and len(set(ROT180_REFS)) == 30, "ROT180_REFS는 30개")
 
     failures += [f"[route_v1_1] {f}" for f in R.self_test(emit)]
 
