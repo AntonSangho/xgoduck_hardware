@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "ArduinoUnoQV1.1-import-fps")(type "KiCad")(uri "${KIPRJMOD}/ArduinoUnoQV1.1-import-fps.pretty")(options "")(descr "ArduinoUnoQV1.1 V1.1 expansion board footprints rebuilt from the published Gerbers by make_footprints_v1_1.py"))
+)
