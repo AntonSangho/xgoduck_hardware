@@ -1,0 +1,175 @@
+ArduinoUnoQV1.1.kicad_pcb 점검 보고서 (이슈 #34, make_pcb_v1_1.py가 만듦)
+
+이 보고서는 생성한 .kicad_pcb를 다시 읽어 원본 거버·드릴·CPL, 회로도 네트리스트 스냅샷과 맞대 본 결과다. KiCad 도구는 쓰지 않았다.
+kicad-cli의 거버·드릴·배치·DRC 결과는 `make_pcb_v1_1.py --kicad-cli`로 따로 본다(docs/KICAD_PCB_V1.1.md).
+
+1. 입력 SHA-256
+  d213eb5742a7e40ec7f58ac9f373bcb5462efe6d3c1a9b28e53b235723ac92f6  PCBA/ProductionDocuments/GeberFile/ArduinoUnoQV1.1.GTL
+  910db908e6e31244ee8561336b9dfb03ce2bfc0864f69c2a56f45b57f33e1899  PCBA/ProductionDocuments/GeberFile/ArduinoUnoQV1.1.GBL
+  dcc18b68df58d769df8a828f4eec65b4cb7eec9d6e79068489b8190dc3b915fe  PCBA/ProductionDocuments/GeberFile/ArduinoUnoQV1.1.GTS
+  3f8467281793623d2677f6df5bebc4ef8a8d444a38c5a4fac1052a5b69cd05b8  PCBA/ProductionDocuments/GeberFile/ArduinoUnoQV1.1.GBS
+  bf3c8d469d630f7bbe7d5a088e9882a2565a622ea975b21aa3f6d8f7007b59cc  PCBA/ProductionDocuments/GeberFile/ArduinoUnoQV1.1.GTP
+  dbc2ffdbda3c791ef3d5331c6a299b858e275e0af73984e0a16a91b5a71e3f1c  PCBA/ProductionDocuments/GeberFile/ArduinoUnoQV1.1.GBP
+  929f4e9e3c016eef093f60041c6bd692f04082dcd1785bfe91788a357ba35d7b  PCBA/ProductionDocuments/GeberFile/ArduinoUnoQV1.1.GM
+  e9a984fd25546591de175d508b5770fcc637c3ec29ffe6ea5f15e37998178822  PCBA/ProductionDocuments/GeberFile/ArduinoUnoQV1.1.GM1
+  eef95132b770eb569337e4c3134f6031d65e5d56bb949926afff66f030610701  PCBA/ProductionDocuments/GeberFile/ArduinoUnoQV1.1-RoundHoles-Plated.TXT
+  75c6c03355ffbc25ede741a97fa18d0048004997b0e94f77e6e896f4b4e31818  PCBA/ProductionDocuments/GeberFile/ArduinoUnoQV1.1-SlotHoles-Plated.TXT
+  6a4c8b2f9c36dcaa34031091e2c505af20235e1d0eada4349af00d5fef46766a  PCBA/CoordinatePoint/Pick Place for ArduinoUnoQV1.1.csv
+  d63072aa85c82e352b9413aa62eaf07921954e3701ea130cf678619e007e6f57  PCBA/ProductionDocuments/生产工艺.txt
+  2ae5ed351e222b169e6a0c85a4ad8eb01e0f193f57c1d511ea2ccacce3dcee20  PCBA/kicad/V1.1/ArduinoUnoQV1.1.kicad_sch
+  c910844c64c498175d349d1edfe3f162e72d064e0738cc508d8e6652a0846cc5  PCBA/kicad/V1.1/sch_netlist_v1_1.txt
+  0c6189ddf85f1bc198c0a6126c36212deae49e6f2c55623ed3a6a00626078654  PCBA/kicad/V1.1/fp-lib-table
+  112e2b851935aa66dde5c22a833fa3dfd7c2adaaa29097a2591685b3229857a5  PCBA/order/V1.1/verify_v1_1.py
+  9d14d11e71871ed335bdc0280269016e83117d298763c65fe9a25dce4218862a  PCBA/kicad/V1.1/make_footprints_v1_1.py
+  17da321edcad2802f5536a8839ee4dab77837267fff6a9005cd1de0ea148ceec  PCBA/kicad/V1.1/check_sch_v1_1.py
+  790a68ce96b0e24203b644d396c45292f0c9fbf8a7ab246c5d89d7176a85a63a  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/C0603.kicad_mod
+  0144741bcb53f21bf01949f2980e748e9930f7e2c417cb702d040d891936c18a  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/C0805.kicad_mod
+  80d839e44e1fec27e04134df338d350a1fe59a4db4ae7f10d5e1beec0ea0bb7c  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/CAP-SMD_BD6.3-L6.6-W6.6-LS7.4-FD.kicad_mod
+  273b9a2c382112a3e9c20c4d603969459bbed7533f98a06fd0123fde0df34bec  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/CONN-SMD_B2B-PH-SM4-TB-LF-SN.kicad_mod
+  397078594e3ab35bb3c48de34dc686a35a4aec15c9b93cc202ff87e7eb5549e5  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/CONN-TH_2P-P2.50_ZX-XH2.54-2PWZ.kicad_mod
+  6f918bbe178a59f5aae9c0563585ecf8ae6ee46b01f35a95403a72ca64a142fa  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/CONN-TH_3P-P2.00_TE_292253-3.kicad_mod
+  af6fd57b2747ecf36681528292b29cb35fdd1353f86938b0c7f58c6685da4d54  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/DC-IN-TH_KH-DC-007B-2.1G.kicad_mod
+  c99e804212ed118f8a44c64f3234876515d4cca6dcdfb0a2eb57746f8b5f1b7b  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/D_SOD_523.kicad_mod
+  7b1acbf05e62abd6e0e2351a6921d429fd5c8166ad49bc5e1abfb161aa6318bc  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/F2920.kicad_mod
+  1f14a20d55c29dec277ab5aea7ae32d2e6297e5714cdd9dcf3f934c319992531  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/HDR-TH_10P-P2.54-V-M.kicad_mod
+  5df2ac7e714fd147711bd01a9c255940fd325030c81654e179b64afa00381d28  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/HDR-TH_6P-P2.54-V-M.kicad_mod
+  c9f07697dd087d77edbb826faf73a164f0c2fb8192b09f33bb0266abe926bde6  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/HDR-TH_8P-P2.54-V-M.kicad_mod
+  6a574d78cfa8f62760d1d437e38bdb38e9c6117be0cee110df67d9e56ac5c779  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/IND-SMD_L7.8-W7.0-A.kicad_mod
+  cf4a20f12d45a4112a785b3270bf38f391aa7fc51fe008a1e7b24f7254f3a91f  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/LGA-14_L3.0-W2.5-P0.50-TL.kicad_mod
+  f0de3baaea4d8663d931ba2c9f152aa6bc3fb404b07550dc767872bf10fb1f07  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/QFN-9_L2.0-W1.5-P0.50-TL_TPS566238PRQFR.kicad_mod
+  96ec5e3d87646fa71138a1f45e7891a9148dcb11cec4614de769d5331ee8471e  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/R0603.kicad_mod
+  5937e4808aab6d607e4194bf4322d3322d1b281b9f49e130899a88be767b5e72  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/R1206.kicad_mod
+  1f0b8a66aba572fc2f4a1344dbaf933a433db3976df7804660c93245a30da56c  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/SMB_L4.3-W3.6-LS5.4-R-RD.kicad_mod
+  202bddeb18f161a39f0099dba310d62f60ba5003ca8332b3e049e99007953096  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/SOIC-8_L4.9-W3.9-P1.27-LS6.0-BL.kicad_mod
+  849fd1c13e33cc0621a5d93fede91f9a35b127744d2c0b4000915bb5d18ea773  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/SOT-23-3.kicad_mod
+  e3942f5319a44ebbcb880e0d458121e288f526768195880ec4e1789f390d311c  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/SOT-23-8_L2.9-W1.6-P0.65-LS2.8-BL.kicad_mod
+  4fcfbd1fad91e7e080cd9fa570501dc2bb2aec95024e39ac05e0651ca6a95c62  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/SOT-89-3_L4.5-W2.5-P1.50-LS4.2-BR.kicad_mod
+  a537295a5366441139455063db7afb2550bb1af435c8221df48e943e82e98ca3  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/SOT_23_5.kicad_mod
+  cd3466f34be0a374d5b33418943a3187a98c99afc978602848151d8e61e8d234  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/SW-TH_3P-P4.70_L11.1-W12.7.kicad_mod
+  e8ea4e112bc81f40517530ebbb0058a66a1e54d97c375a4459883337ed387b0c  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/TsetPoint.kicad_mod
+
+2. 보드 설정
+  파일 형식 버전 20260206, 보드 두께 1.6 mm, 구리층 4개 (F.Cu, In1.Cu, In2.Cu, B.Cu)
+  적층(mm): F.Mask 0.01, F.Cu 0.035, dielectric 1 0.2, In1.Cu 0.0175, dielectric 2 1.075, In2.Cu 0.0175, dielectric 3 0.2, B.Cu 0.035, B.Mask 0.01; 합 1.6000
+  원점: 거버 (0, 0) = KiCad (100, 150) mm, aux_axis_origin (100.0, 150.0), grid_origin (100.0, 150.0), 플롯 useauxorigin yes
+  배선 0개, 비아 0개, 존 0개
+
+3. 외곽선과 창 (Edge.Cuts)
+  바깥 윤곽: 선 9개 + 호 30개, 경계 상자 X 0.0000~68.5822, Y -0.0281~53.3151
+    원본 .GM1 바깥 윤곽 경계 상자 X 0.0000~68.5820, Y -0.0280~53.3150
+    닫힌 하나의 고리: 예
+  관통 창: X 30.6007~58.5406, Y 3.9372~20.7012 (27.940 × 16.764 mm)
+    원본 .GM 사각 영역 X 30.6007~58.5406, Y 3.9372~20.7012; PCBA_VERIFY 4절 X 30.601~58.541, Y 3.937~20.701
+  제외한 도형(.GM1/.GM): Ø3.2 원 3개, Ø1.8 원 1개(구멍으로 따로 둠), 부품 표시 사각형 2개
+
+4. 부품 배치와 패드 대조 (부품 78개, 원본 거버 기준 위치 0.1 mm, 크기 0.15 mm)
+  CPL 위치·면·방향이 다른 부품: 0개
+  패드 221개: 구리 일치 221, 마스크 일치 221, 페이스트 일치 168 (층이 있는 패드), 관통홀 52개 중 드릴 일치 52, 반대면 구리 일치 52, 페이스트 전용 패드 일치 1, custom 윤곽 마스크 일치 1
+  구리 플래시와의 최대 위치차 0.0254 mm, 최대 크기차 0.0000 mm
+  불일치 0건
+
+  부품별 (참조 / 패드 / 구리 / 마스크 / 관통 / 드릴 / 반대면 / 최대 오차):
+  C1    패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0000 크기차 0.0000
+  C2    패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0000 크기차 0.0000
+  C3    패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0001 크기차 0.0000
+  C4    패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0001 크기차 0.0000
+  C5    패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0000 크기차 0.0000
+  C6    패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0000 크기차 0.0000
+  C7    패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0000 크기차 0.0000
+  C8    패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0000 크기차 0.0000
+  C9    패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0001 크기차 0.0000
+  C10   패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0000 크기차 0.0000
+  C11   패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0000 크기차 0.0000
+  C12   패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0000 크기차 0.0000
+  C13   패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0000 크기차 0.0000
+  C14   패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0001 크기차 0.0000
+  C15   패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0001 크기차 0.0000
+  C16   패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0001 크기차 0.0000
+  C17   패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0000 크기차 0.0000
+  C18   패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0000 크기차 0.0000
+  C19   패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0000 크기차 0.0000
+  C20   패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0000 크기차 0.0000
+  C21   패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0001 크기차 0.0000
+  C22   패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0000 크기차 0.0000
+  C23   패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0001 크기차 0.0000
+  C24   패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0000 크기차 0.0000
+  C25   패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0001 크기차 0.0000
+  CN1   패드  2  구리  2/2  마스크  2  관통  2 드릴  2 반대면  2  최대 위치차 0.0003 크기차 0.0000
+  CN2   패드  4  구리  4/4  마스크  4  관통  0 드릴  0 반대면  0  최대 위치차 0.0005 크기차 0.0000
+  D1    패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0000 크기차 0.0000
+  D2    패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0000 크기차 0.0000
+  D3    패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0000 크기차 0.0000
+  D4    패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0000 크기차 0.0000
+  D5    패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0001 크기차 0.0000
+  DC1   패드  6  구리  6/6  마스크  6  관통  6 드릴  6 반대면  6  최대 위치차 0.0001 크기차 0.0000
+  F1    패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0001 크기차 0.0000
+  F2    패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0001 크기차 0.0000
+  F3    패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0001 크기차 0.0000
+  H1    패드  6  구리  6/6  마스크  6  관통  6 드릴  6 반대면  6  최대 위치차 0.0000 크기차 0.0000
+  H2    패드 10  구리 10/10 마스크 10  관통 10 드릴 10 반대면 10  최대 위치차 0.0000 크기차 0.0000
+  H3    패드  8  구리  8/8  마스크  8  관통  8 드릴  8 반대면  8  최대 위치차 0.0000 크기차 0.0000
+  H4    패드  8  구리  8/8  마스크  8  관통  8 드릴  8 반대면  8  최대 위치차 0.0000 크기차 0.0000
+  L1    패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0000 크기차 0.0000
+  P1    패드  3  구리  3/3  마스크  3  관통  3 드릴  3 반대면  3  최대 위치차 0.0254 크기차 0.0000
+  P2    패드  3  구리  3/3  마스크  3  관통  3 드릴  3 반대면  3  최대 위치차 0.0254 크기차 0.0000
+  P3    패드  3  구리  3/3  마스크  3  관통  3 드릴  3 반대면  3  최대 위치차 0.0254 크기차 0.0000
+  Q1    패드  8  구리  8/8  마스크  8  관통  0 드릴  0 반대면  0  최대 위치차 0.0001 크기차 0.0000
+  Q2    패드  3  구리  3/3  마스크  3  관통  0 드릴  0 반대면  0  최대 위치차 0.0003 크기차 0.0000
+  Q3    패드  3  구리  3/3  마스크  3  관통  0 드릴  0 반대면  0  최대 위치차 0.0003 크기차 0.0000
+  R1    패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0000 크기차 0.0000
+  R2    패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0000 크기차 0.0000
+  R3    패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0000 크기차 0.0000
+  R4    패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0000 크기차 0.0000
+  R5    패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0000 크기차 0.0000
+  R6    패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0000 크기차 0.0000
+  R7    패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0000 크기차 0.0000
+  R8    패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0000 크기차 0.0000
+  R9    패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0000 크기차 0.0000
+  R10   패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0000 크기차 0.0000
+  R11   패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0000 크기차 0.0000
+  R12   패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0000 크기차 0.0000
+  R13   패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0000 크기차 0.0000
+  R14   패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0000 크기차 0.0000
+  R15   패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0002 크기차 0.0000
+  R16   패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0000 크기차 0.0000
+  R17   패드  2  구리  2/2  마스크  2  관통  0 드릴  0 반대면  0  최대 위치차 0.0000 크기차 0.0000
+  SN1   패드  5  구리  5/5  마스크  5  관통  0 드릴  0 반대면  0  최대 위치차 0.0000 크기차 0.0000
+  SN2   패드  5  구리  5/5  마스크  5  관통  0 드릴  0 반대면  0  최대 위치차 0.0000 크기차 0.0000
+  SW1   패드  3  구리  3/3  마스크  3  관통  3 드릴  3 반대면  3  최대 위치차 0.0013 크기차 0.0000
+  T1    패드  1  구리  1/1  마스크  1  관통  0 드릴  0 반대면  0  최대 위치차 0.0000 크기차 0.0000
+  T2    패드  1  구리  1/1  마스크  1  관통  0 드릴  0 반대면  0  최대 위치차 0.0000 크기차 0.0000
+  T5    패드  1  구리  1/1  마스크  1  관통  0 드릴  0 반대면  0  최대 위치차 0.0000 크기차 0.0000
+  T6    패드  1  구리  1/1  마스크  1  관통  0 드릴  0 반대면  0  최대 위치차 0.0000 크기차 0.0000
+  T7    패드  1  구리  1/1  마스크  1  관통  0 드릴  0 반대면  0  최대 위치차 0.0000 크기차 0.0000
+  T8    패드  1  구리  1/1  마스크  1  관통  0 드릴  0 반대면  0  최대 위치차 0.0000 크기차 0.0000
+  T9    패드  1  구리  1/1  마스크  1  관통  0 드릴  0 반대면  0  최대 위치차 0.0000 크기차 0.0000
+  T10   패드  1  구리  1/1  마스크  1  관통  0 드릴  0 반대면  0  최대 위치차 0.0000 크기차 0.0000
+  U1    패드 14  구리 14/14 마스크 14  관통  0 드릴  0 반대면  0  최대 위치차 0.0004 크기차 0.0000
+  U2    패드  8  구리  8/8  마스크  8  관통  0 드릴  0 반대면  0  최대 위치차 0.0000 크기차 0.0000
+  U3    패드  9  구리  9/9  마스크  9  관통  0 드릴  0 반대면  0  최대 위치차 0.0005 크기차 0.0000
+
+5. 구멍
+  원본 도금 드릴 296개: 부품·고정 구멍 55개, 지름 0.3 mm 배선용 비아 241개(배선은 이 이슈의 범위 밖이라 보드에 넣지 않음)
+  보드: 부품 관통홀 52개 + 고정 구멍 3개 = 55개, 비도금 1개
+  보드의 도금 구멍 55/55개가 원본 드릴과 위치·지름이 맞음; 원본 쪽 짝 없는 구멍 0개
+  고정 구멍: [(15.24, 50.77), (66.01, 7.59), (66.04, 35.56)] (Ø3, Ø3, Ø3)
+  비도금 Ø1.8 (19.050, 2.914): 원본 드릴 파일에 없는 예상된 추가 구멍 1개
+  .GM1의 Ø1.8 원(D110): 중심 (19.0500, 2.9139), 지름 1.8000
+  고정 구멍의 구리 고리 중심은 드릴 중심에서 최대 0.0065 mm 어긋나 있다(원본 거버가 그렇다). 구리 고리는 드릴과 같은 중심에 둠.
+
+6. 네트 (회로도 스냅샷 sch_netlist_v1_1.txt와 대조)
+  부품 78개(스냅샷 78개), 스냅샷 네트 63개, 보드에서 쓰인 네트 63개
+  스냅샷과 같은 네트 이름이 붙은 패드 221개 (스냅샷의 (부품, 핀) 218개; DC1은 번호 2인 패드가 4개라 패드 수가 3개 더 많음)
+  이름이 다른 패드 등 불일치 0건, 쓰이지 않은 스냅샷 네트 0개, 스냅샷에 없는 네트 0개
+  KiCad가 붙인 이름 그대로의 네트: 이름 있는 것 12개 (/RX0, /SCL, /SDA, /SIGNAL, /TX0, /TXEN, BAT_IN, GND, Power, Power_IN, VCC5V, VDD3V3), Net-(…) 17개, unconnected-(…) 34개
+
+7. 요약
+  불일치 0건
+
+8. 확인 필요
+  - CN2(CONN-SMD_B2B-PH-SM4-TB-LF-SN)와 Q3(SOT-89-3_L4.5-W2.5-P1.50-LS4.2-BR)는 패드 위치는 거버와 맞지만 핀 번호 대응의 근거가 약하다(docs/KICAD_FOOTPRINTS_V1.1.md).
+  - Q3 탭(2번)의 구리 윤곽은 마스크 개구에서 추정한 값이다(원본 구리가 구리 풀에 묻혀 있음).
+  - 유전체 두께 분할(프리프레그 0.2 / 코어 1.075 / 프리프레그 0.2 mm)은 가정이다. 생산공정 문서는 4층·1.6 mm·외층 1 oz·내층 0.5 oz만 정한다. 구리 두께는 1 oz≈0.035, 0.5 oz≈0.0175 mm로 가정했다.
+  - 원본 보드의 비아(Ø0.3 드릴)는 배선과 함께 다음 이슈에서 다룬다. 이 보드에는 넣지 않았다.
+  - 고정 구멍과 DC1 위치 결정 구멍은 라이브러리에 없는 보드 전용 풋프린트이며, DRC가 라이브러리 경고를 낼 수 있다.
+  - 실제 제작·업로드·주문은 하지 않았다. 보드는 측정한 적이 없는 원본 파일에서 만든 파생 데이터다.

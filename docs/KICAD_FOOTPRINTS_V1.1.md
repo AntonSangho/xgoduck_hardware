@@ -1,6 +1,6 @@
 # 확장보드 V1.1 KiCad 풋프린트 라이브러리: 회로도의 `Footprint` 링크를 풀다
 
-[프로젝트](../readme.md) · [PCBA 폴더](../PCBA/README.md) · [회로도 대조 결과](KICAD_SCH_V1.1.md) · [파일 검증 결과](PCBA_VERIFY_V1.1.md) · 이슈 #29
+[프로젝트](../readme.md) · [PCBA 폴더](../PCBA/README.md) · [회로도 대조 결과](KICAD_SCH_V1.1.md) · [파일 검증 결과](PCBA_VERIFY_V1.1.md) · [PCB 보드 생성 결과](KICAD_PCB_V1.1.md) · 이슈 #29
 
 [`ArduinoUnoQV1.1.kicad_sch`](../PCBA/kicad/V1.1/ArduinoUnoQV1.1.kicad_sch)의 부품 78개는 `Footprint` 필드가 `ArduinoUnoQV1.1-import-fps:<이름>`을 가리키는데, 그 라이브러리가 레포에 없었습니다([이슈 #27](KICAD_SCH_V1.1.md#2-불일치확인-필요-항목)에서 발견). 회로도 필드를 바꾸지 않고 링크가 풀리도록 **같은 이름의 라이브러리를 새로 만들었습니다.** 공개된 거버·드릴·CPL에서 만든 파생 데이터이며, **보드를 만들거나 측정한 적은 없습니다.** 업체에 업로드·견적·주문하지 않았습니다.
 
