@@ -1,0 +1,220 @@
+ArduinoUnoQV1.1.kicad_pcb 배선 점검 보고서 (이슈 #36, make_pcb_v1_1.py가 route_v1_1.py로 만듦)
+
+이 보고서는 생성한 .kicad_pcb를 다시 읽어 원본 거버 4개 동박층·드릴과 맞대 본 결과다. KiCad 도구는 쓰지 않았다.
+kicad-cli의 거버 내보내기·드릴·DRC 결과는 `make_pcb_v1_1.py --kicad-cli`로 따로 본다(docs/KICAD_ROUTING_V1.1.md).
+
+1. 입력 SHA-256
+  d213eb5742a7e40ec7f58ac9f373bcb5462efe6d3c1a9b28e53b235723ac92f6  PCBA/ProductionDocuments/GeberFile/ArduinoUnoQV1.1.GTL
+  72007bfe0d21b6e7f7e1dc20973d4fdbf3f5ab18ff507771ec0a1059a11414bf  PCBA/ProductionDocuments/GeberFile/ArduinoUnoQV1.1.G1
+  2cc421363648688ffbb983ba9366c3df30583f5e2b1bbc5fd38d87393e72961e  PCBA/ProductionDocuments/GeberFile/ArduinoUnoQV1.1.G2
+  910db908e6e31244ee8561336b9dfb03ce2bfc0864f69c2a56f45b57f33e1899  PCBA/ProductionDocuments/GeberFile/ArduinoUnoQV1.1.GBL
+  dcc18b68df58d769df8a828f4eec65b4cb7eec9d6e79068489b8190dc3b915fe  PCBA/ProductionDocuments/GeberFile/ArduinoUnoQV1.1.GTS
+  3f8467281793623d2677f6df5bebc4ef8a8d444a38c5a4fac1052a5b69cd05b8  PCBA/ProductionDocuments/GeberFile/ArduinoUnoQV1.1.GBS
+  bf3c8d469d630f7bbe7d5a088e9882a2565a622ea975b21aa3f6d8f7007b59cc  PCBA/ProductionDocuments/GeberFile/ArduinoUnoQV1.1.GTP
+  dbc2ffdbda3c791ef3d5331c6a299b858e275e0af73984e0a16a91b5a71e3f1c  PCBA/ProductionDocuments/GeberFile/ArduinoUnoQV1.1.GBP
+  929f4e9e3c016eef093f60041c6bd692f04082dcd1785bfe91788a357ba35d7b  PCBA/ProductionDocuments/GeberFile/ArduinoUnoQV1.1.GM
+  e9a984fd25546591de175d508b5770fcc637c3ec29ffe6ea5f15e37998178822  PCBA/ProductionDocuments/GeberFile/ArduinoUnoQV1.1.GM1
+  eef95132b770eb569337e4c3134f6031d65e5d56bb949926afff66f030610701  PCBA/ProductionDocuments/GeberFile/ArduinoUnoQV1.1-RoundHoles-Plated.TXT
+  75c6c03355ffbc25ede741a97fa18d0048004997b0e94f77e6e896f4b4e31818  PCBA/ProductionDocuments/GeberFile/ArduinoUnoQV1.1-SlotHoles-Plated.TXT
+  6a4c8b2f9c36dcaa34031091e2c505af20235e1d0eada4349af00d5fef46766a  PCBA/CoordinatePoint/Pick Place for ArduinoUnoQV1.1.csv
+  d63072aa85c82e352b9413aa62eaf07921954e3701ea130cf678619e007e6f57  PCBA/ProductionDocuments/生产工艺.txt
+  2ae5ed351e222b169e6a0c85a4ad8eb01e0f193f57c1d511ea2ccacce3dcee20  PCBA/kicad/V1.1/ArduinoUnoQV1.1.kicad_sch
+  c910844c64c498175d349d1edfe3f162e72d064e0738cc508d8e6652a0846cc5  PCBA/kicad/V1.1/sch_netlist_v1_1.txt
+  0c6189ddf85f1bc198c0a6126c36212deae49e6f2c55623ed3a6a00626078654  PCBA/kicad/V1.1/fp-lib-table
+  112e2b851935aa66dde5c22a833fa3dfd7c2adaaa29097a2591685b3229857a5  PCBA/order/V1.1/verify_v1_1.py
+  9d14d11e71871ed335bdc0280269016e83117d298763c65fe9a25dce4218862a  PCBA/kicad/V1.1/make_footprints_v1_1.py
+  17da321edcad2802f5536a8839ee4dab77837267fff6a9005cd1de0ea148ceec  PCBA/kicad/V1.1/check_sch_v1_1.py
+  c730b75f7f71fcd580d31f888995790ff5f2721b2f20357054daa1492343c810  PCBA/kicad/V1.1/route_v1_1.py
+  790a68ce96b0e24203b644d396c45292f0c9fbf8a7ab246c5d89d7176a85a63a  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/C0603.kicad_mod
+  0144741bcb53f21bf01949f2980e748e9930f7e2c417cb702d040d891936c18a  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/C0805.kicad_mod
+  80d839e44e1fec27e04134df338d350a1fe59a4db4ae7f10d5e1beec0ea0bb7c  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/CAP-SMD_BD6.3-L6.6-W6.6-LS7.4-FD.kicad_mod
+  273b9a2c382112a3e9c20c4d603969459bbed7533f98a06fd0123fde0df34bec  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/CONN-SMD_B2B-PH-SM4-TB-LF-SN.kicad_mod
+  397078594e3ab35bb3c48de34dc686a35a4aec15c9b93cc202ff87e7eb5549e5  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/CONN-TH_2P-P2.50_ZX-XH2.54-2PWZ.kicad_mod
+  6f918bbe178a59f5aae9c0563585ecf8ae6ee46b01f35a95403a72ca64a142fa  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/CONN-TH_3P-P2.00_TE_292253-3.kicad_mod
+  af6fd57b2747ecf36681528292b29cb35fdd1353f86938b0c7f58c6685da4d54  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/DC-IN-TH_KH-DC-007B-2.1G.kicad_mod
+  c99e804212ed118f8a44c64f3234876515d4cca6dcdfb0a2eb57746f8b5f1b7b  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/D_SOD_523.kicad_mod
+  7b1acbf05e62abd6e0e2351a6921d429fd5c8166ad49bc5e1abfb161aa6318bc  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/F2920.kicad_mod
+  1f14a20d55c29dec277ab5aea7ae32d2e6297e5714cdd9dcf3f934c319992531  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/HDR-TH_10P-P2.54-V-M.kicad_mod
+  5df2ac7e714fd147711bd01a9c255940fd325030c81654e179b64afa00381d28  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/HDR-TH_6P-P2.54-V-M.kicad_mod
+  c9f07697dd087d77edbb826faf73a164f0c2fb8192b09f33bb0266abe926bde6  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/HDR-TH_8P-P2.54-V-M.kicad_mod
+  6a574d78cfa8f62760d1d437e38bdb38e9c6117be0cee110df67d9e56ac5c779  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/IND-SMD_L7.8-W7.0-A.kicad_mod
+  cf4a20f12d45a4112a785b3270bf38f391aa7fc51fe008a1e7b24f7254f3a91f  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/LGA-14_L3.0-W2.5-P0.50-TL.kicad_mod
+  f0de3baaea4d8663d931ba2c9f152aa6bc3fb404b07550dc767872bf10fb1f07  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/QFN-9_L2.0-W1.5-P0.50-TL_TPS566238PRQFR.kicad_mod
+  96ec5e3d87646fa71138a1f45e7891a9148dcb11cec4614de769d5331ee8471e  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/R0603.kicad_mod
+  5937e4808aab6d607e4194bf4322d3322d1b281b9f49e130899a88be767b5e72  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/R1206.kicad_mod
+  1f0b8a66aba572fc2f4a1344dbaf933a433db3976df7804660c93245a30da56c  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/SMB_L4.3-W3.6-LS5.4-R-RD.kicad_mod
+  202bddeb18f161a39f0099dba310d62f60ba5003ca8332b3e049e99007953096  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/SOIC-8_L4.9-W3.9-P1.27-LS6.0-BL.kicad_mod
+  849fd1c13e33cc0621a5d93fede91f9a35b127744d2c0b4000915bb5d18ea773  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/SOT-23-3.kicad_mod
+  e3942f5319a44ebbcb880e0d458121e288f526768195880ec4e1789f390d311c  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/SOT-23-8_L2.9-W1.6-P0.65-LS2.8-BL.kicad_mod
+  4fcfbd1fad91e7e080cd9fa570501dc2bb2aec95024e39ac05e0651ca6a95c62  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/SOT-89-3_L4.5-W2.5-P1.50-LS4.2-BR.kicad_mod
+  a537295a5366441139455063db7afb2550bb1af435c8221df48e943e82e98ca3  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/SOT_23_5.kicad_mod
+  cd3466f34be0a374d5b33418943a3187a98c99afc978602848151d8e61e8d234  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/SW-TH_3P-P4.70_L11.1-W12.7.kicad_mod
+  e8ea4e112bc81f40517530ebbb0058a66a1e54d97c375a4459883337ed387b0c  PCBA/kicad/V1.1/ArduinoUnoQV1.1-import-fps.pretty/TsetPoint.kicad_mod
+
+2. 원본 거버 조사
+  .GTL (F.Cu): 채움 영역 44개(LPD 6, LPC 38), 선 93개(Ø0.1524×30, Ø0.254×46, Ø0.381×4, Ø0.508×6, Ø1.016×7), 플래시 358개 중 Ø0.5(D74) 241개
+  .G1 (In1.Cu): 채움 영역 81개(LPD 17, LPC 64), 선 0개(없음), 플래시 296개 중 Ø0.5(D74) 241개
+  .G2 (In2.Cu): 채움 영역 59개(LPD 1, LPC 58), 선 0개(없음), 플래시 296개 중 Ø0.5(D74) 241개
+  .GBL (B.Cu): 채움 영역 63개(LPD 22, LPC 41), 선 107개(Ø0.1524×22, Ø0.254×64, Ø0.381×8, Ø0.508×12, Ø0.762×1), 플래시 403개 중 Ø0.5(D74) 241개
+  드릴 구멍 296개: Ø0.3×241, Ø0.8×1, Ø0.9×2, Ø0.91×9, Ø1×16, Ø1.1×10, Ø1.2×10, Ø1.6×1, Ø1.8×3, Ø3×3
+  비아용 Ø0.3 구멍 241개: 구멍마다 4개 층에 Ø0.5 플래시 1개씩, 드릴 좌표와의 거리 최대 0.0066 mm, 층 사이 위치 차이 최대 0.0000 mm
+  마스크 .GTS(Top): 비아 패드가 열림(개구가 50% 이상 덮음) 6개, 덮임 235개 (그중 이웃 패드 개구에 일부만 겹친 것 1개)
+  마스크 .GBS(Bottom): 비아 패드가 열림(개구가 50% 이상 덮음) 18개, 덮임 223개 (그중 이웃 패드 개구에 일부만 겹친 것 1개)
+    Top (20.044, 16.816) 개구 비율 1.00
+    Top (20.044, 17.791) 개구 비율 1.00
+    Top (20.044, 18.766) 개구 비율 1.00
+    Top (20.044, 19.741) 개구 비율 1.00
+    Top (20.044, 20.716) 개구 비율 1.00
+    Top (20.044, 21.692) 개구 비율 1.00
+    Top (42.544, 46.812) 개구 비율 0.01
+    Bottom (9.697, 26.165) 개구 비율 1.00
+    Bottom (10.459, 26.165) 개구 비율 1.00
+    Bottom (11.170, 26.165) 개구 비율 1.00
+    Bottom (9.697, 27.028) 개구 비율 1.00
+    Bottom (10.459, 27.028) 개구 비율 1.00
+    Bottom (11.170, 27.028) 개구 비율 1.00
+    Bottom (9.443, 34.597) 개구 비율 1.00
+    Bottom (10.205, 34.597) 개구 비율 1.00
+    Bottom (10.916, 34.597) 개구 비율 1.00
+    Bottom (9.443, 35.461) 개구 비율 1.00
+    Bottom (10.205, 35.461) 개구 비율 1.00
+    Bottom (10.916, 35.461) 개구 비율 1.00
+    Bottom (9.531, 42.466) 개구 비율 1.00
+    Bottom (10.242, 42.466) 개구 비율 1.00
+    Bottom (11.004, 42.466) 개구 비율 1.00
+    Bottom (9.531, 43.330) 개구 비율 1.00
+    Bottom (10.242, 43.330) 개구 비율 1.00
+    Bottom (11.004, 43.330) 개구 비율 1.00
+    Bottom (52.857, 46.634) 개구 비율 0.18
+  채움: LPC 윤곽을 LPD 윤곽 안쪽 구멍으로 쓸 수 있는지(정확한 벡터 모양):
+    .GTL: LPD 6, LPC 38 → 벡터 경로 섬 6개(구멍 38개), 제외 0개; 벡터 모양과 원본 채움의 0.01 mm 래스터 차이 0셀; 래스터 경로 섬 0개
+    .G1: LPD 17, LPC 64 → 벡터 경로 섬 17개(구멍 64개), 제외 0개; 벡터 모양과 원본 채움의 0.01 mm 래스터 차이 0셀; 래스터 경로 섬 0개
+    .G2: LPD 1, LPC 58 → 벡터 경로 섬 1개(구멍 58개), 제외 0개; 벡터 모양과 원본 채움의 0.01 mm 래스터 차이 0셀; 래스터 경로 섬 0개
+    .GBL: LPD 22, LPC 41 → 벡터 경로 섬 22개(구멍 41개), 제외 0개; 벡터 모양과 원본 채움의 0.01 mm 래스터 차이 0셀; 래스터 경로 섬 0개
+  컷아웃 − 패드 간격(mm, 개수), 존 여유·열 간격 추정에 쓴 값: 0.152×95, 0.254×78, 0.359×17, 0.216×3, 0.292×2, 0.576×1, 0.991×1, 1.207×1
+  존 설정은 거버에서 추정한 가정이다: 여유 0.1524, 열 간격 0.254, 열 다리 0.254, 최소 폭 0.1524 mm, 패드 연결 직접(yes), 섬 유지(island_removal_mode 1)
+
+3. 옮긴 배선
+  트랙 232개(선 D01 경로 200개를 폴리라인 변마다 하나씩), 길이 0인 선분 0개, 비아 241개, 존 46개
+  F.Cu: 트랙 110개, 존 6개(벡터 6, 래스터 0), 넓이 합 2592.42 mm², 구멍 38개
+  In1.Cu: 트랙 0개, 존 17개(벡터 17, 래스터 0), 넓이 합 2714.13 mm², 구멍 64개
+  In2.Cu: 트랙 0개, 존 1개(벡터 1, 래스터 0), 넓이 합 2763.23 mm², 구멍 58개
+  B.Cu: 트랙 122개, 존 22개(벡터 22, 래스터 0), 넓이 합 2611.11 mm², 구멍 41개
+  채움(G36 동박) 안에 완전히 들어가 보이는 선분(채움을 채우려고 그은 선 등): F.Cu 14개, In1.Cu 0개, In2.Cu 0개, B.Cu 29개 — 원본의 동박이므로 모두 트랙으로 옮겼다
+  비아 마스크: 보드 기본은 양면 덮음(tenting yes), 원본과 달라 열어 둔 비아 24개
+
+4. 네트 (패드에 이어진 동박으로만 정함)
+  격자 0.0100 mm. 회로도 핀 218개 분류: 일치 218
+  단선(한 네트가 둘 이상의 동박 섬) 0건, 단락(한 동박 섬에 둘 이상의 네트) 0건
+  동박이 정한 1·2번 순서가 보드 패드의 네트와 반대인 무극성 2핀 부품 30개(무극성 43개 중): C1 C2 C3 C8 C9 C10 C11 C12 C13 C14 C15 C16 C17 C18 C19 F1 F2 F3 L1 R5 R6 R7 R8 R9 R10 R11 R12 R15 R16 R17
+    (무극성 부품은 1·2번에 전기적 의미가 없어 verify_v1_1과 같은 규칙으로 동박이 정하는 쪽을 따라 네트를 정했다.
+     보드 패드의 네트는 #34 그대로라 이 부품들의 패드와 이어진 동박의 네트가 서로 다르다. 아래 목록이 그 결과다. 고치지 않았다.)
+  보드 패드의 네트와 이어진 동박의 네트가 다른 패드 60개:
+    C1.1: 패드 Power, 동박 GND
+    C1.2: 패드 GND, 동박 Power
+    C2.1: 패드 Power, 동박 GND
+    C2.2: 패드 GND, 동박 Power
+    C3.1: 패드 Net-(U2-VCAP), 동박 Power
+    C3.2: 패드 Power, 동박 Net-(U2-VCAP)
+    C8.1: 패드 Net-(U3-BST), 동박 Net-(U3-SW)
+    C8.2: 패드 Net-(U3-SW), 동박 Net-(U3-BST)
+    C9.1: 패드 VDD3V3, 동박 GND
+    C9.2: 패드 GND, 동박 VDD3V3
+    C10.1: 패드 VCC5V, 동박 Net-(U3-FB)
+    C10.2: 패드 Net-(U3-FB), 동박 VCC5V
+    C11.1: 패드 VDD3V3, 동박 GND
+    C11.2: 패드 GND, 동박 VDD3V3
+    C12.1: 패드 GND, 동박 BAT_IN
+    C12.2: 패드 BAT_IN, 동박 GND
+    C13.1: 패드 BAT_IN, 동박 GND
+    C13.2: 패드 GND, 동박 BAT_IN
+    C14.1: 패드 Net-(U3-VCC), 동박 GND
+    C14.2: 패드 GND, 동박 Net-(U3-VCC)
+    C15.1: 패드 Net-(U3-SS), 동박 GND
+    C15.2: 패드 GND, 동박 Net-(U3-SS)
+    C16.1: 패드 VCC5V, 동박 GND
+    C16.2: 패드 GND, 동박 VCC5V
+    C17.1: 패드 GND, 동박 VCC5V
+    C17.2: 패드 VCC5V, 동박 GND
+    C18.1: 패드 GND, 동박 VDD3V3
+    C18.2: 패드 VDD3V3, 동박 GND
+    C19.1: 패드 GND, 동박 VDD3V3
+    C19.2: 패드 VDD3V3, 동박 GND
+    F1.1: 패드 BAT_IN, 동박 Net-(D1-K)
+    F1.2: 패드 Net-(D1-K), 동박 BAT_IN
+    F2.1: 패드 BAT_IN, 동박 Net-(D2-K)
+    F2.2: 패드 Net-(D2-K), 동박 BAT_IN
+    F3.1: 패드 BAT_IN, 동박 Net-(D5-K)
+    F3.2: 패드 Net-(D5-K), 동박 BAT_IN
+    L1.1: 패드 Net-(U3-SW), 동박 VCC5V
+    L1.2: 패드 VCC5V, 동박 Net-(U3-SW)
+    R5.1: 패드 Net-(Q1-G), 동박 Net-(U2-GATE)
+    R5.2: 패드 Net-(U2-GATE), 동박 Net-(Q1-G)
+    R6.1: 패드 Net-(Q2-B), 동박 /TX0
+    R6.2: 패드 /TX0, 동박 Net-(Q2-B)
+    R7.1: 패드 VDD3V3, 동박 /SIGNAL
+    R7.2: 패드 /SIGNAL, 동박 VDD3V3
+    R8.1: 패드 Net-(U3-FB), 동박 VCC5V
+    R8.2: 패드 VCC5V, 동박 Net-(U3-FB)
+    R9.1: 패드 GND, 동박 Net-(U3-FB)
+    R9.2: 패드 Net-(U3-FB), 동박 GND
+    R10.1: 패드 /TXEN, 동박 GND
+    R10.2: 패드 GND, 동박 /TXEN
+    R11.1: 패드 /TX0, 동박 VDD3V3
+    R11.2: 패드 VDD3V3, 동박 /TX0
+    R12.1: 패드 /RX0, 동박 VDD3V3
+    R12.2: 패드 VDD3V3, 동박 /RX0
+    R15.1: 패드 Power, 동박 Power_IN
+    R15.2: 패드 Power_IN, 동박 Power
+    R16.1: 패드 BAT_IN, 동박 Net-(U3-EN)
+    R16.2: 패드 Net-(U3-EN), 동박 BAT_IN
+    R17.1: 패드 Net-(U3-EN), 동박 GND
+    R17.2: 패드 GND, 동박 Net-(U3-EN)
+  트랙 232개: 네트 붙음 232, 네트 없음 0, 서로 다른 네트가 붙음(단락) 0
+  비아 241개: 네트 붙음 241, 네트 없음 0, 서로 다른 네트가 붙음(단락) 0
+  존 46개: 네트 붙음 46, 네트 없음 0, 서로 다른 네트가 붙음(단락) 0
+  네트가 정해지지 않은 항목 0개(네트 없이 씀): 없음
+  둘 이상의 네트가 붙은 항목 0개(네트 없이 씀): 없음
+  부품 핀이 없는 동박 섬(0.01 mm 격자) 3개:
+    X 64.01~68.01, Y 5.59~9.59 | F.Cu,In1.Cu,In2.Cu,B.Cu | 면적 합 21.98 mm² | (66.010, 7.590) Ø3
+    X 64.04~68.04, Y 33.56~37.56 | F.Cu,In1.Cu,In2.Cu,B.Cu | 면적 합 22.00 mm² | (66.040, 35.560) Ø3
+    X 13.24~17.24, Y 48.77~52.77 | F.Cu,In1.Cu,In2.Cu,B.Cu | 면적 합 21.99 mm² | (15.240, 50.770) Ø3
+    (원본의 도금 고정 구멍 Ø3.0 세 곳의 고리이며 부품 핀이 없다. 예상된 항목이다)
+  격자를 바꿔도 같은지: 같음 (0.0100, 0.0080 mm)
+
+5. 구멍 (드릴 파일 ↔ 보드)
+  원본 드릴 296개 중 보드 구멍과 위치·지름이 맞는 것 296개 (비아 241/241, 위치차 최대 0.0066 mm, 허용 0.01 mm; 부품·고정 구멍 55개, 위치차 최대 0.0295 mm, 허용 0.1 mm), 보드 도금 구멍 296개
+
+6. 동박 차이 (보드 동박 = 패드 + 트랙 + 비아 + 존 채움, 원본 거버와 0.01 mm 격자 래스터 비교)
+  (관통 패드 가장자리의 작은 초승달 모양 차이는 #34에서 본 패드-드릴 중심 어긋남에서 온다: 보드 패드는 드릴 중심, 원본 구리 플래시는 최대 0.025 mm 어긋나 있다)
+  .GTL (F.Cu): 원본 2823.33 mm², 보드 2823.33 mm², 차이(XOR) 0.333 mm² = 0.0118 %, 덩어리 841개(나열 6개, 작은 것 835개)
+    X 6.36~7.73, Y 39.88~40.36 | 0.036 mm², 가장 가까운 패드 P2.2 (0.55 mm)
+    X 6.33~7.71, Y 31.56~32.05 | 0.035 mm², 가장 가까운 패드 P1.2 (0.54 mm)
+    X 6.41~7.73, Y 38.81~39.22 | 0.035 mm², 가장 가까운 패드 P2.2 (0.56 mm)
+    X 6.36~7.70, Y 30.50~30.92 | 0.034 mm², 가장 가까운 패드 P1.2 (0.55 mm)
+    X 6.41~7.74, Y 47.12~47.54 | 0.034 mm², 가장 가까운 패드 P3.2 (0.55 mm)
+    X 6.42~7.73, Y 48.26~48.67 | 0.033 mm², 가장 가까운 패드 P3.2 (0.59 mm)
+  .G1 (In1.Cu): 원본 2858.17 mm², 보드 2858.18 mm², 차이(XOR) 0.339 mm² = 0.0118 %, 덩어리 881개(나열 6개, 작은 것 875개)
+    X 6.36~7.73, Y 39.88~40.36 | 0.036 mm², 가장 가까운 패드 P2.2 (0.55 mm)
+    X 6.33~7.71, Y 31.56~32.05 | 0.035 mm², 가장 가까운 패드 P1.2 (0.54 mm)
+    X 6.41~7.73, Y 38.81~39.22 | 0.035 mm², 가장 가까운 패드 P2.2 (0.56 mm)
+    X 6.36~7.70, Y 30.50~30.92 | 0.034 mm², 가장 가까운 패드 P1.2 (0.55 mm)
+    X 6.41~7.74, Y 47.12~47.54 | 0.034 mm², 가장 가까운 패드 P3.2 (0.55 mm)
+    X 6.42~7.73, Y 48.26~48.67 | 0.033 mm², 가장 가까운 패드 P3.2 (0.59 mm)
+  .G2 (In2.Cu): 원본 2914.87 mm², 보드 2914.88 mm², 차이(XOR) 0.336 mm² = 0.0115 %, 덩어리 854개(나열 6개, 작은 것 848개)
+    X 6.36~7.73, Y 39.88~40.36 | 0.036 mm², 가장 가까운 패드 P2.2 (0.55 mm)
+    X 6.33~7.71, Y 31.56~32.05 | 0.035 mm², 가장 가까운 패드 P1.2 (0.54 mm)
+    X 6.41~7.73, Y 38.81~39.22 | 0.035 mm², 가장 가까운 패드 P2.2 (0.56 mm)
+    X 6.36~7.70, Y 30.50~30.92 | 0.034 mm², 가장 가까운 패드 P1.2 (0.55 mm)
+    X 6.41~7.74, Y 47.12~47.54 | 0.034 mm², 가장 가까운 패드 P3.2 (0.55 mm)
+    X 6.42~7.73, Y 48.26~48.67 | 0.033 mm², 가장 가까운 패드 P3.2 (0.59 mm)
+  .GBL (B.Cu): 원본 2777.08 mm², 보드 2777.08 mm², 차이(XOR) 0.091 mm² = 0.0033 %, 덩어리 656개(나열 0개, 작은 것 656개)
+
+7. 요약
+  불일치 0건
+
+8. 확인 필요
+  - 존의 여유·열 간격·최소 폭은 거버에서 추정한 값이다. 원본 Altium 규칙 파일(.RUL)은 없다.
+  - 무극성 2핀 부품의 1·2번: 보드 패드의 네트(#34)는 그대로 두었다. 위 목록의 부품은 패드 번호↔네트를 바꿔야 DRC의 미연결·단락이 없어진다(`--kicad-cli`의 (e) 실험. 후속 이슈).
+  - KiCad가 존을 다시 채우면 모양이 바뀐다(docs/KICAD_ROUTING_V1.1.md). 이 파일은 원본 채움을 그대로 저장한다.
+  - 실제 제작·업로드·주문은 하지 않았다. 보드는 측정한 적이 없는 원본 파일에서 만든 파생 데이터다.

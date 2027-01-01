@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""확장보드 V1.1 KiCad PCB `ArduinoUnoQV1.1.kicad_pcb` 생성 (이슈 #34). 배선은 하지 않는다.
+"""확장보드 V1.1 KiCad PCB `ArduinoUnoQV1.1.kicad_pcb` 생성 (이슈 #34 배치, #36 배선).
 
-원본 V1.1과 같은 외곽선·관통 창·구멍·부품 위치를 가진 4층 1.6 mm 보드 파일을 만든다.
+원본 V1.1과 같은 외곽선·관통 창·구멍·부품 위치·배선을 가진 4층 1.6 mm 보드 파일을 만든다.
+배선(트랙·비아·존)은 `route_v1_1.py`가 원본 거버 4개 동박층과 드릴 파일에서 옮기고, 이 스크립트가 보드 파일에 넣는다(`docs/KICAD_ROUTING_V1.1.md`).
 - 외곽선: `.GM1`의 바깥 윤곽(D109 선·호). Ø3.2 원, Ø1.8 원, 부품 표시 사각형 2개는 가공 대상이 아니라 넣지 않는다.
 - 관통 창: `.GM`의 사각 영역(X 30.601~58.541, Y 3.937~20.701 mm)을 Edge.Cuts 사각형으로.
 - 구멍: 도금 Ø3.0 고정 구멍 3개(드릴 파일 위치), DC1 위치 결정용 비도금 Ø1.8 (19.050, 2.914). 모두 보드 전용 풋프린트.
 - 부품 78개: `ArduinoUnoQV1.1-import-fps` 풋프린트를 CPL의 위치·면·회전대로 (`docs/KICAD_FOOTPRINTS_V1.1.md` 3절).
+- 배선: 거버의 선(D01) → `segment`, Ø0.3 드릴 구멍 241개 → `via`, 채움(G36 LPD/LPC) → `zone`(원본 채움 모양을 `filled_polygon`에 저장).
+  네트는 동박이 패드에 이어진 관계로만 정하고, 네트 없는 동박·단락·끊김은 고치지 않고 `routing_check_report.txt`에 나열한다.
 - 네트: 회로도에서 `kicad-cli sch export netlist`가 내보낸 이름을 그대로 패드에 붙인다.
   이름은 `sch_netlist_v1_1.txt` 스냅샷에서 읽는다(`--update-netlist`로 새로 만든다). 일반 빌드는 KiCad 없이 돌고,
   스냅샷이 `.kicad_sch`를 순수 파이썬으로 읽은 결과(부품·값·풋프린트·심볼 UUID·네트 핀 집합)와 같은지 확인한다.
@@ -14,7 +17,7 @@
 `aux_axis_origin`·`grid_origin`이 같은 점이라 `--use-drill-file-origin`으로 거버·드릴·배치 파일을 내면
 원본 거버·CPL 좌표가 그대로 나온다.
 
-    python3 -I PCBA/kicad/V1.1/make_pcb_v1_1.py                  # .kicad_pcb와 점검 보고서 쓰기
+    python3 -I PCBA/kicad/V1.1/make_pcb_v1_1.py                  # .kicad_pcb와 점검 보고서 2개 쓰기
     python3 -I PCBA/kicad/V1.1/make_pcb_v1_1.py --check          # 파일과 바이트 비교
     python3 -I PCBA/kicad/V1.1/make_pcb_v1_1.py --self-test      # 자체 시험
     python3 -I PCBA/kicad/V1.1/make_pcb_v1_1.py --update-netlist # kicad-cli(10 이상)로 sch_netlist_v1_1.txt 갱신
@@ -42,6 +45,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 PCB = HERE / "ArduinoUnoQV1.1.kicad_pcb"
 REPORT = HERE / "pcb_check_report.txt"
+ROUTING_REPORT = HERE / "routing_check_report.txt"
+ROUTE_PY = HERE / "route_v1_1.py"
 SNAPSHOT = HERE / "sch_netlist_v1_1.txt"
 KICAD_SCH = HERE / "ArduinoUnoQV1.1.kicad_sch"
 KICAD_PRO = HERE / "ArduinoUnoQV1.1.kicad_pro"
@@ -96,7 +101,7 @@ WINDOW_BBOX = (30.601, 3.937, 58.541, 20.701)  # PCBA_VERIFY_V1.1.md 4절
 
 TOL_BBOX = 0.01  # mm, 외곽선·창 경계 상자 비교
 TOL_XY = 0.002  # mm, 보드 좌표 ↔ CPL 비교
-TOL_VIA = 0.31  # mm, 이 이하 지름의 드릴은 원본 배선용 비아(범위 밖)
+TOL_VIA = 0.31  # mm, 이 이하 지름의 드릴은 원본 배선용 비아(route_v1_1.py가 비아로 옮김)
 
 VIA_DIAMETER = 0.30
 
@@ -166,6 +171,11 @@ fnum = FP.fnum
 
 def num(x, nd=6):
     return fnum(x, nd)
+
+
+# 배선(트랙·비아·존)은 route_v1_1.py가 만든다. 같은 Q 클래스·원점·uuid 규칙을 쓰도록 묶는다.
+R = load_module("route_v1_1", ROUTE_PY)
+R.bind(FP, Q, num, uid, ORIGIN)
 
 
 # --------------------------------------------------------------------------
@@ -797,7 +807,7 @@ def mounting_footprints():
     return out
 
 
-def build_board(snap, cpl, libs, loop, window):
+def build_board(snap, cpl, libs, loop, window, routing=()):
     parts = []
     for ref in sorted(cpl, key=V.natural_key):
         comp = snap["components"][ref]
@@ -813,6 +823,7 @@ def build_board(snap, cpl, libs, loop, window):
     body += [emit(e, 1) for e in mounting_footprints()]
     body += [emit(e, 1) for e in parts]
     body += [emit(e, 1) for e in edge_nodes(loop, window)]
+    body += [emit(e, 1) for e in routing]
     return "".join(body) + "\t(embedded_fonts no)\n)\n"
 
 
@@ -1129,9 +1140,9 @@ def outline_check(model, gm1_text, gm_text):
 # 점검 보고서
 # --------------------------------------------------------------------------
 def input_files():
-    gerbers = [GERBER_DIR / f"{PREFIX}.{e}" for e in ("GTL", "GBL", "GTS", "GBS", "GTP", "GBP", "GM", "GM1")]
+    gerbers = [GERBER_DIR / f"{PREFIX}.{e}" for e in ("GTL", "G1", "G2", "GBL", "GTS", "GBS", "GTP", "GBP", "GM", "GM1")]
     gerbers += [GERBER_DIR / f"{PREFIX}-RoundHoles-Plated.TXT", GERBER_DIR / f"{PREFIX}-SlotHoles-Plated.TXT"]
-    others = [V.SRC_CPL, PROD_DOC, KICAD_SCH, SNAPSHOT, FP_TABLE, V.__file__, FOOTPRINTS_PY, HERE / "check_sch_v1_1.py"]
+    others = [V.SRC_CPL, PROD_DOC, KICAD_SCH, SNAPSHOT, FP_TABLE, V.__file__, FOOTPRINTS_PY, HERE / "check_sch_v1_1.py", ROUTE_PY]
     others += sorted(LIB_DIR.glob("*.kicad_mod"))
     return [Path(p) for p in gerbers + others]
 
@@ -1147,7 +1158,7 @@ def fmt_row(r):
 def build_report(model, snap, cpl, layers, gm1_text, gm_text):
     L = []
     w = L.append
-    w("ArduinoUnoQV1.1.kicad_pcb 점검 보고서 (이슈 #34, make_pcb_v1_1.py가 만듦)")
+    w("ArduinoUnoQV1.1.kicad_pcb 점검 보고서 (이슈 #34 배치·#36 배선, make_pcb_v1_1.py가 만듦)")
     w("")
     w("이 보고서는 생성한 .kicad_pcb를 다시 읽어 원본 거버·드릴·CPL, 회로도 네트리스트 스냅샷과 맞대 본 결과다. KiCad 도구는 쓰지 않았다.")
     w("kicad-cli의 거버·드릴·배치·DRC 결과는 `make_pcb_v1_1.py --kicad-cli`로 따로 본다(docs/KICAD_PCB_V1.1.md).")
@@ -1170,8 +1181,6 @@ def build_report(model, snap, cpl, layers, gm1_text, gm_text):
         problems.append("적층 두께 합이 1.6 mm가 아님")
     if model["aux_origin"] != ORIGIN or model["grid_origin"] != ORIGIN or model["use_aux"] != "yes":
         problems.append("원점 설정이 문서와 다름")
-    if model["tracks"] or model["vias"] or model["zones"]:
-        problems.append("배선·비아·존이 있음(범위 밖)")
     w("3. 외곽선과 창 (Edge.Cuts)")
     lines, pr = outline_check(model, gm1_text, gm_text)
     for l in lines:
@@ -1228,7 +1237,7 @@ def build_report(model, snap, cpl, layers, gm1_text, gm_text):
     orig = layers.holes
     via = [h for h in orig if V.mm(h[0]) <= TOL_VIA]
     real = [h for h in orig if V.mm(h[0]) > TOL_VIA]
-    w(f"  원본 도금 드릴 {len(orig)}개: 부품·고정 구멍 {len(real)}개, 지름 {VIA_DIAMETER:g} mm 배선용 비아 {len(via)}개(배선은 이 이슈의 범위 밖이라 보드에 넣지 않음)")
+    w(f"  원본 도금 드릴 {len(orig)}개: 부품·고정 구멍 {len(real)}개, 지름 {VIA_DIAMETER:g} mm 배선용 비아 {len(via)}개(비아는 route_v1_1.py가 넣음: routing_check_report.txt 5절)")
     w(f"  보드: 부품 관통홀 {len(pth_comp)}개 + 고정 구멍 {len(mounts)}개 = {len(pth_comp) + len(mounts)}개, 비도금 {len(npth)}개")
     matched, orphan = 0, []
     for f, p in pth_comp + mounts:
@@ -1309,7 +1318,7 @@ def build_report(model, snap, cpl, layers, gm1_text, gm_text):
     w("  - CN2(CONN-SMD_B2B-PH-SM4-TB-LF-SN)와 Q3(SOT-89-3_L4.5-W2.5-P1.50-LS4.2-BR)는 패드 위치는 거버와 맞지만 핀 번호 대응의 근거가 약하다(docs/KICAD_FOOTPRINTS_V1.1.md).")
     w("  - Q3 탭(2번)의 구리 윤곽은 마스크 개구에서 추정한 값이다(원본 구리가 구리 풀에 묻혀 있음).")
     w("  - 유전체 두께 분할(프리프레그 0.2 / 코어 1.075 / 프리프레그 0.2 mm)은 가정이다. 생산공정 문서는 4층·1.6 mm·외층 1 oz·내층 0.5 oz만 정한다. 구리 두께는 1 oz≈0.035, 0.5 oz≈0.0175 mm로 가정했다.")
-    w("  - 원본 보드의 비아(Ø0.3 드릴)는 배선과 함께 다음 이슈에서 다룬다. 이 보드에는 넣지 않았다.")
+    w("  - 원본 보드의 비아(Ø0.3 드릴 241개)와 배선은 이슈 #36에서 옮겼다. 배선 점검은 routing_check_report.txt.")
     w("  - 고정 구멍과 DC1 위치 결정 구멍은 라이브러리에 없는 보드 전용 풋프린트이며, DRC가 라이브러리 경고를 낼 수 있다.")
     w("  - 실제 제작·업로드·주문은 하지 않았다. 보드는 측정한 적이 없는 원본 파일에서 만든 파생 데이터다.")
     return "\n".join(L) + "\n", problems
@@ -1338,10 +1347,19 @@ def build_all(layers=None):
     gm_text = (GERBER_DIR / f"{PREFIX}.GM").read_text(encoding="latin-1")
     loop = order_loop(gerber_segments(gm1_text, OUTLINE_APERTURE))
     window = window_rect(gm_text)
-    board = build_board(snap, cpl, libs, loop, window)
+    base = build_board(snap, cpl, libs, loop, window)
+    rt = R.build(read_pcb(base), snap, cpl)  # 네트는 배선 없는 보드의 패드(#34에서 확인한 것)에 이어진 동박으로 정한다
+    board = build_board(snap, cpl, libs, loop, window, R.routing_nodes(rt))
     model = read_pcb(board)
+    rb = R.read_routing(board)
     report, problems = build_report(model, snap, cpl, layers, gm1_text, gm_text)
-    return {PCB.name: board, REPORT.name: report}, problems, model, snap, cpl, layers
+    diff = R.copper_diff(rt, model, rb)
+    inputs = [(hashlib.sha256(p.read_bytes()).hexdigest(), rel(p)) for p in input_files()]
+    rreport, rproblems = R.build_report(rt, model, rb, diff, inputs, snap, cpl)
+    rproblems += [f"파일에서 다시 읽은 배선이 만든 자료와 다름: {d}" for d in R.compare_readback(rt, rb)]
+    files = {PCB.name: board, REPORT.name: report, ROUTING_REPORT.name: rreport}
+    ctx = {"cpl": cpl, "libs": libs, "loop": loop, "window": window}
+    return files, problems + [f"[배선] {p}" for p in rproblems], model, snap, cpl, layers, rt, rb, diff, ctx
 
 
 def write_all(files):
@@ -1404,7 +1422,43 @@ def count_drc(data):
     return counts
 
 
-def kicad_cli_check(files, model, snap, cpl, layers):
+def print_drc(data, label, tag="(d)", parity=True):
+    """DRC 결과(JSON)를 종류·심각도별로 모두 나열한다."""
+    counts = count_drc(data)
+    print(f"{tag} kicad-cli pcb drc {'--schematic-parity ' if parity else ''}--severity-all [{label}] (KiCad {data.get('kicad_version', '?')}), 합계 {sum(counts.values())}건 (목표: 미연결 0, 단락 0):")
+    print(f"      unconnected_items: {counts.get('unconnected_items', 0)}")
+    print(f"      shorting_items: {counts.get('shorting_items', 0)}")
+    if parity:
+        print(f"      schematic_parity: {len(data.get('schematic_parity', []))}")
+    for section in ("violations", "unconnected_items", "schematic_parity"):
+        groups = {}
+        for it in data.get(section, []):
+            groups.setdefault((it["type"], it["severity"]), []).append(it)
+        for (typ, sev), items in sorted(groups.items(), key=lambda kv: (-len(kv[1]), kv[0])):
+            if typ in ("unconnected_items", "shorting_items"):
+                continue
+            shown = sorted({re.sub(r"[\d.]+", "#", it["description"]) for it in items})
+            names = " / ".join(i["description"] for i in items[0]["items"])
+            pairs = [tuple(float(x) for x in re.findall(r"(?<![\w.])(\d+\.?\d*) mm", it["description"])[:2]) for it in items]
+            pairs = [p_ for p_ in pairs if len(p_) == 2]
+            rng = ""
+            if pairs:  # 간격·폭 위반: 제약값과 실제값의 범위
+                rng = f" [제약 {min(p_[0] for p_ in pairs):g}~{max(p_[0] for p_ in pairs):g} mm, 실제값 {min(p_[1] for p_ in pairs):g}~{max(p_[1] for p_ in pairs):g} mm]"
+            print(f"      [{sev}] {typ} {len(items)}건{rng}: {', '.join(shown)[:110]}; 예: {names[:130]}")
+    print("    DRC가 끈 검사(ignored_checks): " + (", ".join(c_["key"] for c_ in data.get("ignored_checks", [])) or "없음"))
+
+
+def build_swapped_board(ctx, snap, rt):
+    """동박이 정한 1·2번 순서에 맞춰 무극성 부품 패드의 네트를 서로 바꾼 임시 보드 텍스트(참고 실험용)."""
+    swapped = set(rt["netting"].swapped)
+    alt = {"components": snap["components"], "nets": {}}
+    for name, e in snap["nets"].items():
+        nodes = [[r, ({"1": "2", "2": "1"}.get(pin, pin) if r in swapped else pin), pf, pt] for r, pin, pf, pt in e["nodes"]]
+        alt["nets"][name] = dict(e, nodes=nodes)
+    return build_board(alt, ctx["cpl"], ctx["libs"], ctx["loop"], ctx["window"], R.routing_nodes(rt))
+
+
+def kicad_cli_check(files, model, snap, cpl, layers, rt, ctx):
     exe, ver = find_kicad_cli()
     if exe is None:
         print(f"{ver} → 확인 필요: kicad-cli 교차 확인을 하지 않음 (설치하지 않았다).")
@@ -1443,9 +1497,10 @@ def kicad_cli_check(files, model, snap, cpl, layers):
                     else:
                         bad.append((fx, fy, shape, fw, fh))
                 exp = sum(1 for f in model["footprints"] for p in f["pads"] if side in pad_sides(p) and p["type"] != "np_thru_hole" and any(".Cu" in l for l in p["layers"]))
+                exp += len(rt["vias"])  # 비아 패드(Ø0.5)도 플래시로 나온다
                 good = not bad and len(flashes) == exp
                 failures += not good
-                print(f"(a) {kl}: KiCad 플래시 {len(flashes)}개(구리가 있는 보드 패드 기대 {exp}개; 고정 구멍 3개 포함, 비도금 구멍 제외), 원본 {Layers_EXT('cu', side)}와 위치·크기가 맞는 것 {near}/{len(flashes)}"
+                print(f"(a) {kl}: KiCad 플래시 {len(flashes)}개(구리가 있는 보드 패드 + 비아 {len(rt['vias'])}개 기대 {exp}개; 고정 구멍 3개 포함, 비도금 구멍 제외), 원본 {Layers_EXT('cu', side)}와 위치·크기가 맞는 것 {near}/{len(flashes)}"
                       f" {'— 통과' if good else '— 실패 ' + str(bad[:3])}")
             edge = next(p for n_, p in found.items() if "Edge" in n_)
             pts = read_kicad_outline(edge.read_text(encoding="utf-8", errors="replace"))
@@ -1459,6 +1514,31 @@ def kicad_cli_check(files, model, snap, cpl, layers):
             ob = tuple(round(v, 3) + 0.0 for v in ob)
             print(f"(a) Edge.Cuts: 외곽 X {ob[0]:.3f}~{ob[2]:.3f}, Y {ob[1]:.3f}~{ob[3]:.3f} (원본 .GM1 {outer['bbox']}); "
                   f"창 {tuple(round(v, 3) for v in wb) if wb else None} (원본 {WINDOW_BBOX}) {'— 통과' if good else '— 실패'}")
+        # (a2) 동박 4개 층: KiCad가 내보낸 거버와 원본 거버의 차이(0.01 mm 격자 래스터 XOR). 존을 다시 채우지 않은 것과 다시 채운 것
+        for refill in (False, True):
+            cdir = tmp / ("gerber_refill" if refill else "gerber_stored")
+            cdir.mkdir()
+            cmd = [exe, "pcb", "export", "gerbers", "--layers", "F.Cu,In1.Cu,In2.Cu,B.Cu", "--no-x2", "--no-protel-ext", "--use-drill-file-origin",
+                   "--disable-aperture-macros"] + (["--check-zones"] if refill else []) + ["-o", str(cdir), str(pcb)]
+            r = FP.run_cli(cmd, tmp)
+            label = "존 다시 채움(--check-zones)" if refill else "저장된 채움 그대로"
+            print(f"(a2) 동박 차이, KiCad 거버 ↔ 원본 거버, {label}:")
+            for ext, kname in (("GTL", "F_Cu"), ("G1", "In1_Cu"), ("G2", "In2_Cu"), ("GBL", "B_Cu")):
+                path = next(iter(cdir.glob(f"*-{kname}.gbr")), None)
+                if path is None:
+                    failures += 1
+                    print(f"      .{ext}: 내보내기 실패 {r.stderr.strip()[:200]}")
+                    continue
+                d = R.diff_layer(rt["layers"][ext], R.parse_kicad_gerber(path.read_text(encoding="utf-8", errors="replace")), model)
+                good = refill or d["pct"] <= R.DIFF_TOLERANCE_PCT
+                failures += not good
+                print(f"      .{ext} ({R.LAYER_NAME[ext]}): 원본 {d['orig']:.2f} mm², KiCad {d['board']:.2f} mm², 차이(XOR) {d['xor']:.3f} mm² = {d['pct']:.4f} %, "
+                      f"덩어리 {d['clusters']}개(나열 {len(d['listed'])}개) {'' if refill else ('— 통과' if good else '— 실패')}")
+                for c in d["listed"][:R.DIFF_LIST_MAX]:
+                    near = f", 가장 가까운 패드 {c['near'][0]} ({c['near'][1]:.2f} mm)" if c["near"] else ""
+                    print(f"          {R.fmt_bb(c['bbox'])} | {c['area']:.3f} mm²{near}")
+                if len(d["listed"]) > R.DIFF_LIST_MAX:
+                    print(f"          … 외 {len(d['listed']) - R.DIFF_LIST_MAX}개")
         # (b) 드릴: --drill-origin plot(= aux 원점). 도금(PTH)은 원본 도금 드릴과, 비도금(NPTH)은 Ø1.8 하나여야 한다
         ddir = tmp / "drill"
         ddir.mkdir()
@@ -1471,23 +1551,27 @@ def kicad_cli_check(files, model, snap, cpl, layers):
             print(f"(b) 드릴 내보내기 실패: {r.stderr.strip()[:300]}")
         else:
             kh = read_kicad_drill(pth.read_text(encoding="utf-8", errors="replace"))
-            real = [h for h in layers.holes if V.mm(h[0]) > TOL_VIA]  # 원본의 부품·고정 구멍(배선용 비아 제외)
-            used, ok, worst = set(), 0, 0.0
+            real = list(layers.holes)  # 원본 도금 드릴 296개(부품·고정 구멍 + Ø0.3 비아 241개)
+            used, ok, worst = set(), {"via": 0, "other": 0}, {"via": 0.0, "other": 0.0}
             for d, p0, p1 in kh:
                 cx, cy, dx, dy = (p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, abs(p1[0] - p0[0]), abs(p1[1] - p0[1])
                 for i, h in enumerate(real):
                     if i in used:
                         continue
                     hx, hy = V.mm(h[1][0] + h[2][0]) / 2, V.mm(h[1][1] + h[2][1]) / 2
-                    if (math.hypot(hx - cx, hy - cy) <= V.TOL_POS and abs(V.mm(h[0]) - d) <= 0.02
+                    kind = "via" if V.mm(h[0]) <= TOL_VIA else "other"
+                    tol = R.VIA_POS_TOL if kind == "via" else V.TOL_POS
+                    if (math.hypot(hx - cx, hy - cy) <= tol and abs(V.mm(h[0]) - d) <= 0.02
                             and abs(V.mm(abs(h[2][0] - h[1][0])) - dx) <= 0.02 and abs(V.mm(abs(h[2][1] - h[1][1])) - dy) <= 0.02):
                         used.add(i)
-                        ok += 1
-                        worst = max(worst, math.hypot(hx - cx, hy - cy))
+                        ok[kind] += 1
+                        worst[kind] = max(worst[kind], math.hypot(hx - cx, hy - cy))
                         break
-            good = ok == len(kh) == len(real)
+            good = sum(ok.values()) == len(kh) == len(real)
             failures += not good
-            print(f"(b) 도금 드릴(PTH): KiCad {len(kh)}개, 원본 부품·고정 구멍 {len(real)}개(Ø0.3 비아 제외) 중 위치(최대 {worst:.4f} mm 차, 원본 드릴은 0.01 mm 단위)·지름·슬롯 길이가 맞는 것 {ok}개 {'— 통과' if good else '— 실패'}")
+            print(f"(b) 도금 드릴(PTH): KiCad {len(kh)}개, 원본 {len(real)}개(비아 Ø0.3 {len(rt['vias'])}개 포함) 중 위치·지름·슬롯 길이가 맞는 것 {sum(ok.values())}개 "
+                  f"(비아 {ok['via']}개 최대 위치차 {worst['via']:.4f} mm [허용 {R.VIA_POS_TOL}], 부품·고정 구멍 {ok['other']}개 최대 {worst['other']:.4f} mm [허용 {V.TOL_POS}]; "
+                  f"원본 드릴은 0.01 mm 단위) {'— 통과' if good else '— 실패'}")
             nd = read_kicad_drill(npth.read_text(encoding="utf-8", errors="replace")) if npth else []
             good = len(nd) == 1 and abs(nd[0][0] - NPTH_DIAMETER) < 0.001 and abs(nd[0][1][0] - NPTH[0]) <= 0.001 and abs(nd[0][1][1] - NPTH[1]) <= 0.001
             failures += not good
@@ -1518,36 +1602,43 @@ def kicad_cli_check(files, model, snap, cpl, layers):
             failures += not good
             print(f"(c) 배치 파일: 부품 {len(rows)}개(CPL 78개), 없는 것 {miss}, 더 있는 것 {extra}, 좌표 불일치 {len(bad_xy)}, 면 불일치 {len(bad_side)} {'— 통과' if good else '— 실패 ' + str(bad_xy[:3])}")
             print("    회전 관계(KiCad Rot − CPL 회전, mod 360): " + ", ".join(f"{s} {d:g}°: {c_}개" for (s, d), c_ in sorted(rot_rel.items())))
-        # (d) DRC (회로도 일치 검사 포함). 미배선은 예상 결과, 나머지는 모두 나열한다
-        drc = tmp / "drc.json"
-        r = FP.run_cli([exe, "pcb", "drc", "--schematic-parity", "--severity-all", "--format", "json", "-o", str(drc), str(pcb)], tmp)
-        if not drc.is_file():
-            failures += 1
-            print(f"(d) DRC 실행 실패: {(r.stderr or r.stdout).strip()[:300]}")
-        else:
-            data = json.loads(drc.read_text(encoding="utf-8"))
-            counts = count_drc(data)
-            expected_unrouted = len({(r_, pin) for e in snap["nets"].values() for r_, pin, *_ in e["nodes"]}) - len(snap["nets"])
-            print(f"(d) kicad-cli pcb drc --schematic-parity --severity-all (KiCad {data.get('kicad_version', '?')}), 합계 {sum(counts.values())}건:")
-            for key in sorted(counts, key=lambda k_: (k_ != "unconnected_items", k_)):
-                tag = f"  ← 예상: 미배선 (배선하지 않은 보드; 기대 {expected_unrouted}건 = 회로도 핀 {expected_unrouted + len(snap['nets'])}개 − 네트 {len(snap['nets'])}개)" if key == "unconnected_items" else ""
-                print(f"      {key}: {counts[key]}{tag}")
-            if counts.get("unconnected_items", 0) != expected_unrouted:
+        # (d) DRC (회로도 일치 검사 포함), 존 다시 채우기 없이와 있이. 모든 항목을 나열하고 남은 것은 그대로 적는다
+        for refill in (False, True):
+            drc = tmp / f"drc_{int(refill)}.json"
+            cmd = [exe, "pcb", "drc", "--schematic-parity", "--severity-all", "--format", "json"] + (["--refill-zones"] if refill else []) + ["-o", str(drc), str(pcb)]
+            r = FP.run_cli(cmd, tmp)
+            label = "존 다시 채움 있음(--refill-zones)" if refill else "저장된 채움 그대로"
+            if not drc.is_file():
                 failures += 1
-                print(f"      미배선 항목 수가 기대 {expected_unrouted}건과 다름 — 실패")
-            others = {k_: c_ for k_, c_ in counts.items() if k_ != "unconnected_items"}
-            print(f"    미배선 외 위반: {len(others)}종류 {sum(others.values())}건" + ("" if others else " (없음)"))
-            for section in ("violations", "schematic_parity"):
-                groups = {}
-                for it in data.get(section, []):
-                    g = groups.setdefault((it["type"], it["severity"]), [])
-                    g.append(it)
-                for (typ, sev), items in sorted(groups.items()):
-                    shown = sorted({re.sub(r"\d+", "#", it["description"]) for it in items})
-                    ex = items[0]
-                    names = " / ".join(i["description"] for i in ex["items"])
-                    print(f"      [{sev}] {typ} {len(items)}건: {', '.join(shown)[:120]}; 예: {names[:140]}")
-            print("    DRC가 끈 검사(ignored_checks): " + ", ".join(c_["key"] for c_ in data.get("ignored_checks", [])))
+                print(f"(d) DRC 실행 실패({label}): {(r.stderr or r.stdout).strip()[:300]}")
+                continue
+            print_drc(json.loads(drc.read_text(encoding="utf-8")), label)
+        # (e) 참고 실험: 동박이 정한 1·2번 순서대로 무극성 부품의 패드 네트를 바꾼 임시 보드(저장하지 않음)
+        alt = build_swapped_board(ctx, snap, rt)
+        alt_dir = tmp / "alt"
+        alt_dir.mkdir()
+        copy_project(alt_dir, alt)
+        drc = alt_dir / "drc.json"
+        FP.run_cli([exe, "pcb", "drc", "--severity-all", "--format", "json", "-o", str(drc), str(alt_dir / PCB.name)], alt_dir)
+        if drc.is_file():
+            print(f"(e) 참고 실험: 무극성 부품 {len(rt['netting'].swapped)}개의 1·2번 패드 네트를 서로 바꾼 임시 보드(저장하지 않음, 회로도 일치 검사는 이 보드가 회로도와 달라 뺌)")
+            print_drc(json.loads(drc.read_text(encoding="utf-8")), "저장된 채움 그대로, 패드 네트를 바꾼 임시 보드", tag="(e)", parity=False)
+        else:
+            print("(e) 임시 보드의 DRC 실행 실패")
+        # (f) KiCad가 파일을 불러올 때 패드에 이어진 트랙·비아의 네트를 패드의 네트로 바꾸는지: pcb upgrade 전후 비교
+        for n_up, (tag, text) in enumerate((("이 보드", files[PCB.name]), ("패드 네트를 바꾼 임시 보드", alt))):
+            up = tmp / f"up_{n_up}"
+            up.mkdir()
+            copy_project(up, text)
+            FP.run_cli([exe, "pcb", "upgrade", "--force", str(up / PCB.name)], up)
+            a_, b_ = R.read_routing(text), R.read_routing((up / PCB.name).read_text(encoding="utf-8"))
+            kb = {(sg["layer"], tuple(round(c, 4) for c in sg["p"] + sg["q"])): sg["net"] for sg in b_["segments"]}
+            seg_ch = sum(1 for sg in a_["segments"] if kb.get((sg["layer"], tuple(round(c, 4) for c in sg["p"] + sg["q"]))) != sg["net"])
+            vb = {tuple(round(c, 4) for c in v_["at"]): v_["net"] for v_ in b_["vias"]}
+            via_ch = sum(1 for v_ in a_["vias"] if vb.get(tuple(round(c, 4) for c in v_["at"])) != v_["net"])
+            zb_ = sorted((z_["layer"], z_["net"] or "") for z_ in b_["zones"])
+            zone_ch = 0 if zb_ == sorted((z_["layer"], z_["net"] or "") for z_ in a_["zones"]) else 1
+            print(f"(f) KiCad가 불러오며 네트를 바꾼 항목({tag}, pcb upgrade 전후): 트랙 {seg_ch}개, 비아 {via_ch}개, 존 {'있음' if zone_ch else '없음'}")
     print("kicad-cli 확인 " + ("모두 통과" if failures == 0 else f"실패 {failures}건"))
     return 1 if failures else 0
 
@@ -1707,6 +1798,8 @@ def self_test():
     _, probs_ = outline_check(read_pcb(_minimal_pcb("".join(emit(e, 1) for e in edge_nodes(loop[:3], win)))), g, gm_syn)
     expect(any("닫힌" in p_ or "경계 상자" in p_ for p_ in probs_), f"열린 외곽선을 잡아야 함: {probs_}")
 
+    failures += [f"[route_v1_1] {f}" for f in R.self_test(emit)]
+
     if failures:
         print("자체 시험 실패:")
         for f in failures:
@@ -1768,7 +1861,7 @@ def main(argv):
     if args not in ([], ["--check"], ["--kicad-cli"]):
         print(__doc__)
         return 2
-    files, problems, model, snap, cpl, layers = build_all()
+    files, problems, model, snap, cpl, layers, rt, rb, diff, ctx = build_all()
     if args == ["--check"]:
         bad = check_all(files)
         for name in bad:
@@ -1777,7 +1870,7 @@ def main(argv):
             print(f"OK: {len(files)}개 파일이 생성 결과와 바이트 단위로 같음 (점검 불일치 {len(problems)}건)")
         return 1 if bad or problems else 0
     if args == ["--kicad-cli"]:
-        return kicad_cli_check(files, model, snap, cpl, layers)
+        return kicad_cli_check(files, model, snap, cpl, layers, rt, ctx)
     write_all(files)
     parts = [f for f in model["footprints"] if not f["board_only"]]
     print(f"부품 {len(parts)}개, 점검 불일치 {len(problems)}건")
