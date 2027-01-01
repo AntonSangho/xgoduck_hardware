@@ -19,6 +19,7 @@ kicad-cli의 거버·드릴·배치·DRC 결과는 `make_pcb_v1_1.py --kicad-cli
   6a4c8b2f9c36dcaa34031091e2c505af20235e1d0eada4349af00d5fef46766a  PCBA/CoordinatePoint/Pick Place for ArduinoUnoQV1.1.csv
   d63072aa85c82e352b9413aa62eaf07921954e3701ea130cf678619e007e6f57  PCBA/ProductionDocuments/生产工艺.txt
   2ae5ed351e222b169e6a0c85a4ad8eb01e0f193f57c1d511ea2ccacce3dcee20  PCBA/kicad/V1.1/ArduinoUnoQV1.1.kicad_sch
+  0fd32bb50b32b8fec5be97250f23f33ab633afb4e3a1ed3216ab933fdf071756  PCBA/kicad/V1.1/ArduinoUnoQV1.1.kicad_pro
   c910844c64c498175d349d1edfe3f162e72d064e0738cc508d8e6652a0846cc5  PCBA/kicad/V1.1/sch_netlist_v1_1.txt
   0c6189ddf85f1bc198c0a6126c36212deae49e6f2c55623ed3a6a00626078654  PCBA/kicad/V1.1/fp-lib-table
   112e2b851935aa66dde5c22a833fa3dfd7c2adaaa29097a2591685b3229857a5  PCBA/order/V1.1/verify_v1_1.py

@@ -1259,7 +1259,7 @@ def rot180_check(cpl, snap, libs, model, model_plain, rot180=None):
 def input_files():
     gerbers = [GERBER_DIR / f"{PREFIX}.{e}" for e in ("GTL", "G1", "G2", "GBL", "GTS", "GBS", "GTP", "GBP", "GM", "GM1")]
     gerbers += [GERBER_DIR / f"{PREFIX}-RoundHoles-Plated.TXT", GERBER_DIR / f"{PREFIX}-SlotHoles-Plated.TXT"]
-    others = [V.SRC_CPL, PROD_DOC, KICAD_SCH, SNAPSHOT, FP_TABLE, V.__file__, FOOTPRINTS_PY, HERE / "check_sch_v1_1.py", ROUTE_PY]
+    others = [V.SRC_CPL, PROD_DOC, KICAD_SCH, KICAD_PRO, SNAPSHOT, FP_TABLE, V.__file__, FOOTPRINTS_PY, HERE / "check_sch_v1_1.py", ROUTE_PY]
     others += sorted(LIB_DIR.glob("*.kicad_mod"))
     return [Path(p) for p in gerbers + others]
 
@@ -1584,6 +1584,23 @@ def print_drc(data, label, tag="(d)", parity=True):
             "parity": len(data.get("schematic_parity", [])) if parity else 0}
 
 
+def describe_design_rules():
+    """DRC에 쓰는 설계 규칙을 .kicad_pro에서 읽어 한 줄로 적는다(값을 바꾸거나 걸러 내지 않는다)."""
+    try:
+        d = json.loads(KICAD_PRO.read_text(encoding="utf-8"))
+        ds = d["board"]["design_settings"]
+        rules = ds["rules"]
+        cls = next(c for c in d["net_settings"]["classes"] if c.get("name") == "Default")
+        zd = ds["defaults"]["zones"]
+        off = sorted(k for k, v in ds["rule_severities"].items() if v == "ignore")
+        return ("    설계 규칙(.kicad_pro): 넷클래스 Default 간격 {} mm, 트랙 폭 {} mm / 최소 트랙 폭 {} mm, 최소 모서리 간격 {} mm / "
+                "새 존 기본 여유 {} mm, 최소 두께 {} mm / 끈 검사 {}개".format(
+                    cls["clearance"], cls["track_width"], rules["min_track_width"], rules["min_copper_edge_clearance"],
+                    zd["min_clearance"], zd["min_thickness"], len(off)))
+    except (OSError, ValueError, KeyError, StopIteration) as e:
+        return f"    설계 규칙(.kicad_pro)을 읽지 못함: {e}"
+
+
 def kicad_cli_check(files, model, snap, cpl, layers, rt, ctx):
     exe, ver = find_kicad_cli()
     if exe is None:
@@ -1735,6 +1752,7 @@ def kicad_cli_check(files, model, snap, cpl, layers, rt, ctx):
             print(f"    일반 규칙(Top 0°, Bottom 180°)과 다른 부품 {len(odd)}개(이슈 #41의 180° 더한 부품 {len(ROT180_REFS)}개와 {'같음' if odd_ok else '다름 — 실패'}): "
                   + " ".join(sorted(odd, key=V.natural_key)))
         # (d) DRC (회로도 일치 검사 포함), 존 다시 채우기 없이와 있이. 모든 항목을 나열하고 남은 것은 그대로 적는다
+        print(describe_design_rules())
         for refill in (False, True):
             drc = tmp / f"drc_{int(refill)}.json"
             cmd = [exe, "pcb", "drc", "--schematic-parity", "--severity-all", "--format", "json"] + (["--refill-zones"] if refill else []) + ["-o", str(drc), str(pcb)]
@@ -1750,7 +1768,7 @@ def kicad_cli_check(files, model, snap, cpl, layers, rt, ctx):
                 print(f"      (참고) 다시 채운 존의 미연결·단락·회로도 불일치: {cnt} — 저장된 보드의 판정이 아님")
             else:
                 failures += bool(bad_cnt)
-                print(f"      미연결·단락·회로도 불일치 {'모두 0 — 통과' if not bad_cnt else str(bad_cnt) + ' — 실패'} (그 밖의 DRC 종류는 나열만 한다: 설계 규칙은 이슈 #38)")
+                print(f"      미연결·단락·회로도 불일치 {'모두 0 — 통과' if not bad_cnt else str(bad_cnt) + ' — 실패'} (그 밖의 DRC 종류는 나열만 한다: 규칙 값과 근거는 docs/KICAD_ROUTING_V1.1.md 8절, 이슈 #38)")
         # (f) KiCad가 파일을 불러올 때 패드에 이어진 트랙·비아의 네트를 패드의 네트로 바꾸는지: pcb upgrade 전후 비교(0이어야 함)
         up = tmp / "up"
         up.mkdir()
